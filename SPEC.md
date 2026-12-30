@@ -196,8 +196,10 @@ one transaction:
 
 - Name the current made hand from the known cards (or the starting hand
   preflop, e.g. `Ace-King suited`, `Pocket aces`).
-- On the flop and turn, list draws the hero is waiting on with clean outs:
-  flush draw (9), open-ended straight draw (8), gutshot straight draw (4).
+- On the flop and turn, list draws the hero is waiting on with clean outs,
+  what card completes them and how many outs: flush draw (9, "another heart"),
+  open-ended straight draw (8, the two completing ranks), inside straight draw
+  (4, the single completing rank).
 - Board-only draws that do not need a hole card are not hero draws. No draws
   are listed preflop or on the river.
 
@@ -218,7 +220,8 @@ one transaction:
 
 `pot_before_bet_cents` and `bet_to_call_cents` are optional and must be supplied
 together. The response includes the equity fields and a `hand` object with the
-made hand (`made`) and any draws (`draws`, each with `name` and `outs`). When
+made hand (`made`) and any draws (`draws`, each with `name`, `outs` and the
+card needed, `needs`). When
 pot odds were requested it also includes a `pot_odds` object with
 `required_equity`, `worth_calling` and the two input amounts. Invalid input
 returns HTTP 400 with a readable `detail`.

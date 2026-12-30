@@ -854,7 +854,8 @@ td .muted {
 }
 
 .hand-read[hidden],
-.hand-read-row[hidden] {
+.hand-read-row[hidden],
+.hand-read-list[hidden] {
   display: none;
 }
 
@@ -876,14 +877,12 @@ td .muted {
 }
 
 .hand-read-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.75rem;
   color: var(--gold-strong);
   font-size: 0.92rem;
   font-weight: 600;
-}
-
-.hand-read-sep {
-  color: var(--muted);
-  font-weight: 400;
 }
 
 .result-hand {

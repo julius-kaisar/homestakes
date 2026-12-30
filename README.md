@@ -51,9 +51,10 @@ exactly, and use at most `players - 1` transfers.
   making when estimated equity is at least that number.
 - Hand readout: names your current made hand (for example `Pair of aces`,
   `Nine high`, `Royal flush`) and, on the flop and turn, the draws you are
-  waiting on with their outs (`Flush draw`, `Open-ended straight draw`,
-  `Gutshot straight draw`). Preflop shows the starting hand such as
-  `Ace-King suited` or `Pocket aces`.
+  waiting on in plain language: `Flush draw — needs another heart (9 outs)`,
+  `Open-ended straight draw — needs a 5 or a 10 (8 outs)`,
+  `Inside straight draw — needs a 10 (4 outs)`. Preflop shows the starting
+  hand such as `Ace-King suited` or `Pocket aces`.
 - The `/odds` page has a visual card picker: tap a rank and a suit (in either
   order) to deal the next card into your hand, flop, turn or river slots. Cards
   already on the table grey out, filled slots can be tapped to remove a card,
@@ -100,8 +101,9 @@ once "The table balances." appears. The game page shows who pays whom.
 On `/odds`, tap a rank and a suit for each of your two hole cards and the
 equity appears immediately; keep picking to add a flop (three cards), then the
 turn and river. Under the slots a readout names your made hand and, once the
-flop is out, any draws you are waiting on and their outs. Tap any filled slot to
-take that card back, or "Clear cards" to start over.
+flop is out, any draws you are waiting on, what card each draw needs and its
+outs. Tap any filled slot to take that card back, or "Clear cards" to start
+over.
 
 ## Configuration
 
@@ -155,8 +157,8 @@ any draws with their outs (flop and turn only):
 "hand": {
   "made": "Nine high",
   "draws": [
-    {"name": "Flush draw", "outs": 9},
-    {"name": "Open-ended straight draw", "outs": 8}
+    {"name": "Flush draw", "outs": 9, "needs": "another heart"},
+    {"name": "Open-ended straight draw", "outs": 8, "needs": "a 5 or a 10"}
   ]
 }
 ```

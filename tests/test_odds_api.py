@@ -62,8 +62,12 @@ def test_api_returns_made_hand_and_draws(client):
     assert body["hand"] == {
         "made": "Nine high",
         "draws": [
-            {"name": "Flush draw", "outs": 9},
-            {"name": "Open-ended straight draw", "outs": 8},
+            {"name": "Flush draw", "outs": 9, "needs": "another heart"},
+            {
+                "name": "Open-ended straight draw",
+                "outs": 8,
+                "needs": "a 5 or a 10",
+            },
         ],
     }
 

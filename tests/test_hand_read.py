@@ -46,21 +46,39 @@ def test_reads_flush_draw():
     hand = read_hand(["Ah", "Kh"], ["Qh", "7h", "2c"])
 
     assert hand.made == "Ace high"
-    assert hand.draws == (Draw("Flush draw", 9),)
+    assert hand.draws == (Draw("Flush draw", 9, "another heart"),)
 
 
 def test_reads_open_ended_straight_draw():
     hand = read_hand(["9c", "Td"], ["Jh", "Qs", "2c"])
 
     assert hand.made == "Queen high"
-    assert hand.draws == (Draw("Open-ended straight draw", 8),)
+    assert hand.draws == (Draw("Open-ended straight draw", 8, "an 8 or a K"),)
 
 
-def test_reads_gutshot_straight_draw():
+def test_reads_inside_straight_draw():
     hand = read_hand(["6c", "9d"], ["5s", "7h", "Kc"])
 
     assert hand.made == "King high"
-    assert hand.draws == (Draw("Gutshot straight draw", 4),)
+    assert hand.draws == (Draw("Inside straight draw", 4, "an 8"),)
+
+
+def test_draw_text_spells_out_what_is_needed():
+    draw = Draw("Inside straight draw", 4, "an 8")
+
+    assert draw.text == "Inside straight draw \u2014 needs an 8 (4 outs)"
+
+
+def test_draw_needs_multiple_ranks_in_order():
+    hand = read_hand(["5c", "6d"], ["7s", "8h", "Kc"])
+
+    assert hand.draws == (Draw("Open-ended straight draw", 8, "a 4 or a 9"),)
+
+
+def test_draw_needs_ace_uses_an():
+    hand = read_hand(["Kc", "Qd"], ["Js", "Th", "2c"])
+
+    assert hand.draws == (Draw("Open-ended straight draw", 8, "a 9 or an A"),)
 
 
 def test_reads_flush_draw_and_open_ended_straight_draw():
@@ -68,8 +86,8 @@ def test_reads_flush_draw_and_open_ended_straight_draw():
 
     assert hand.made == "Nine high"
     assert hand.draws == (
-        Draw("Flush draw", 9),
-        Draw("Open-ended straight draw", 8),
+        Draw("Flush draw", 9, "another heart"),
+        Draw("Open-ended straight draw", 8, "a 5 or a 10"),
     )
 
 
@@ -78,8 +96,8 @@ def test_reads_turn_draws():
 
     assert hand.made == "King high"
     assert hand.draws == (
-        Draw("Flush draw", 9),
-        Draw("Open-ended straight draw", 8),
+        Draw("Flush draw", 9, "another heart"),
+        Draw("Open-ended straight draw", 8, "a 5 or a 10"),
     )
 
 
@@ -108,7 +126,7 @@ def test_pair_with_flush_draw():
     hand = read_hand(["9h", "8h"], ["9c", "2h", "7h"])
 
     assert hand.made == "Pair of nines"
-    assert hand.draws == (Draw("Flush draw", 9),)
+    assert hand.draws == (Draw("Flush draw", 9, "another heart"),)
 
 
 def test_made_flush_has_no_draws():
@@ -124,8 +142,12 @@ def test_hand_read_as_dict():
     assert hand.as_dict() == {
         "made": "Nine high",
         "draws": [
-            {"name": "Flush draw", "outs": 9},
-            {"name": "Open-ended straight draw", "outs": 8},
+            {"name": "Flush draw", "outs": 9, "needs": "another heart"},
+            {
+                "name": "Open-ended straight draw",
+                "outs": 8,
+                "needs": "a 5 or a 10",
+            },
         ],
     }
 

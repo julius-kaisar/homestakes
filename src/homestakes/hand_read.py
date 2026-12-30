@@ -51,14 +51,35 @@ _RANK_PLURAL = {
     14: "aces",
 }
 _WHEEL = frozenset({14, 2, 3, 4, 5})
+_RANK_TEXT = {
+    2: "2",
+    3: "3",
+    4: "4",
+    5: "5",
+    6: "6",
+    7: "7",
+    8: "8",
+    9: "9",
+    10: "10",
+    11: "J",
+    12: "Q",
+    13: "K",
+    14: "A",
+}
+_SUIT_NAMES = {"s": "spade", "h": "heart", "d": "diamond", "c": "club"}
 
 
 @dataclass(frozen=True)
 class Draw:
-    """A draw the player is waiting on, with its clean outs."""
+    """A draw the player is waiting on, what it needs and its clean outs."""
 
     name: str
     outs: int
+    needs: str
+
+    @property
+    def text(self) -> str:
+        return f"{self.name} \u2014 needs {self.needs} ({self.outs} outs)"
 
 
 @dataclass(frozen=True)
@@ -71,7 +92,10 @@ class HandRead:
     def as_dict(self) -> dict[str, object]:
         return {
             "made": self.made,
-            "draws": [{"name": draw.name, "outs": draw.outs} for draw in self.draws],
+            "draws": [
+                {"name": draw.name, "outs": draw.outs, "needs": draw.needs}
+                for draw in self.draws
+            ],
         }
 
 
@@ -136,6 +160,17 @@ def _straight_draw_ranks(known: set[int], board: set[int]) -> list[int]:
     return completing
 
 
+def _rank_needs(ranks: list[int]) -> str:
+    parts = []
+    for rank in sorted(ranks):
+        text = _RANK_TEXT[rank]
+        article = "an" if text in ("8", "A") else "a"
+        parts.append(f"{article} {text}")
+    if len(parts) == 1:
+        return parts[0]
+    return ", ".join(parts[:-1]) + " or " + parts[-1]
+
+
 def _draws(
     hole: Sequence[Card], board: Sequence[Card], category: int
 ) -> tuple[Draw, ...]:
@@ -145,19 +180,23 @@ def _draws(
     if category < FLUSH:
         suit_counts = Counter(card.suit for card in all_cards)
         hole_suits = {card.suit for card in hole}
-        if any(count == 4 and suit in hole_suits for suit, count in suit_counts.items()):
-            draws.append(Draw("Flush draw", 9))
+        for suit, count in suit_counts.items():
+            if count == 4 and suit in hole_suits:
+                draws.append(Draw("Flush draw", 9, f"another {_SUIT_NAMES[suit]}"))
+                break
 
     if category < STRAIGHT:
         known_ranks = {card.rank for card in all_cards}
         board_ranks = {card.rank for card in board}
         completing = _straight_draw_ranks(known_ranks, board_ranks)
         if len(completing) == 2:
-            draws.append(Draw("Open-ended straight draw", 8))
+            draws.append(Draw("Open-ended straight draw", 8, _rank_needs(completing)))
         elif len(completing) == 1:
-            draws.append(Draw("Gutshot straight draw", 4))
+            draws.append(Draw("Inside straight draw", 4, _rank_needs(completing)))
         elif len(completing) > 2:
-            draws.append(Draw("Straight draw", 4 * len(completing)))
+            draws.append(
+                Draw("Straight draw", 4 * len(completing), _rank_needs(completing))
+            )
 
     return tuple(draws)
 

@@ -308,10 +308,19 @@
       } else {
         draws.forEach(function (draw, index) {
           if (index > 0) {
-            readList.append(el("span", "hand-read-sep", " \u00b7 "));
+            readList.append(document.createTextNode(" "));
           }
           readList.append(
-            el("span", "", draw.name + " (" + draw.outs + " outs)"),
+            el(
+              "span",
+              "hand-read-draw",
+              draw.name +
+                " \u2014 needs " +
+                draw.needs +
+                " (" +
+                draw.outs +
+                " outs)",
+            ),
           );
         });
       }

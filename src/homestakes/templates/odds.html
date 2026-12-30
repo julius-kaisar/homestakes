@@ -140,7 +140,7 @@
       {% if result.street in ("flop", "turn") %}
       <div class="hand-read-row">
         <span class="slot-label">Waiting on</span>
-        <span class="hand-read-list">{% for draw in hand.draws %}{{ draw.name }} ({{ draw.outs }} outs){% if not loop.last %} &middot; {% endif %}{% endfor %}{% if not hand.draws %}No draws yet.{% endif %}</span>
+        <span class="hand-read-list">{% for draw in hand.draws %}<span class="hand-read-draw">{{ draw.text }}</span>{% endfor %}{% if not hand.draws %}<span class="muted">No draws yet.</span>{% endif %}</span>
       </div>
       {% endif %}
     </div>

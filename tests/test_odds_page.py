@@ -171,6 +171,7 @@ def test_odds_script_wires_the_visual_picker(client):
         "js-picker",
         "odds-read",
         "hand.made",
+        "draw.needs",
         "/api/odds",
     ):
         assert fragment in script
@@ -198,9 +199,24 @@ def test_odds_page_renders_made_hand_and_draws_server_side(client):
 
     assert response.status_code == 200
     assert "Nine high" in response.text
-    assert "Flush draw (9 outs)" in response.text
-    assert "Open-ended straight draw (8 outs)" in response.text
+    assert "Flush draw \u2014 needs another heart (9 outs)" in response.text
+    assert "Open-ended straight draw \u2014 needs a 5 or a 10 (8 outs)" in response.text
     assert 'class="hand-read result-hand"' in response.text
+    assert "Gutshot" not in response.text
+
+
+def test_odds_page_renders_inside_straight_draw_in_plain_language(client):
+    response = post_odds_page(
+        client,
+        hole="Ac Kd",
+        board="Qs Jh 2c",
+        trials="1000",
+        seed="1",
+    )
+
+    assert response.status_code == 200
+    assert "Ace high" in response.text
+    assert "Inside straight draw \u2014 needs a 10 (4 outs)" in response.text
 
 
 def test_odds_page_hand_readout_for_preflop_and_no_draws(client):
