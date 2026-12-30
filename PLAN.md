@@ -20,9 +20,9 @@ commit. Treat `SPEC.md` as the source of truth.
 
 ## M2 — Games and seating
 
-- [ ] Add game create/list/get with blinds and default buy-in validation
-- [ ] Add seat/unseat rules and tests (including blocked unseat)
-- [ ] Commit
+- [x] Add game create/list/get with blinds and default buy-in validation
+- [x] Add seat/unseat rules and tests (including blocked unseat)
+- [x] Commit
 
 ## M3 — Transactions and game summary
 
