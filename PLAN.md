@@ -41,11 +41,11 @@ commit. Treat `SPEC.md` as the source of truth.
 
 ## M5 — Lifecycle and stats
 
-- [ ] Add close (force option), reopen, void, restore, delete game
-- [ ] Enforce read-only rules for closed and voided games
-- [ ] Add per-player stats across closed non-voided games
-- [ ] Add tests
-- [ ] Commit
+- [x] Add close (force option), reopen, void, restore, delete game
+- [x] Enforce read-only rules for closed and voided games
+- [x] Add per-player stats across closed non-voided games
+- [x] Add tests
+- [x] Commit
 
 ## M6 — Server-rendered web UI
 
