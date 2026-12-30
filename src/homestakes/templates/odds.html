@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Odds calculator &middot; Home Stakes{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Table-side maths</p>
+    <h1>Odds calculator</h1>
+    <p class="muted">
+      Estimate Texas Hold'em equity against random hands and compare it with the
+      price of a call.
+    </p>
+  </div>
+</div>
+
+<div class="odds-layout">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Deal</h2>
+      <span class="badge">Monte Carlo</span>
+    </div>
+    <form method="post" action="/odds" class="form" id="odds-form" novalidate>
+      <div class="card-fields">
+        <label>
+          <span>Your hole cards</span>
+          <input type="text" name="hole" id="odds-hole" value="{{ form.hole }}" placeholder="As Kd" autocomplete="off" spellcheck="false" required>
+        </label>
+        <label>
+          <span>Board <em class="muted">(0, 3, 4 or 5 cards)</em></span>
+          <input type="text" name="board" id="odds-board" value="{{ form.board }}" placeholder="Qs Jh 2c" autocomplete="off" spellcheck="false">
+        </label>
+      </div>
+      <div class="form-row">
+        <label>
+          <span>Opponents</span>
+          <input type="number" name="opponents" id="odds-opponents" value="{{ form.opponents }}" min="1" max="9" step="1" required>
+        </label>
+        <label>
+          <span>Trials</span>
+          <input type="number" name="trials" id="odds-trials" value="{{ form.trials }}" min="1000" max="200000" step="1000" required>
+        </label>
+        <label>
+          <span>Seed <em class="muted">(optional)</em></span>
+          <input type="number" name="seed" id="odds-seed" value="{{ form.seed }}" step="1" placeholder="random">
+        </label>
+      </div>
+      <div class="card-fields">
+        <label>
+          <span>Pot before bet <em class="muted">($)</em></span>
+          <input type="text" name="pot" id="odds-pot" value="{{ form.pot }}" inputmode="decimal" placeholder="100">
+        </label>
+        <label>
+          <span>Bet to call <em class="muted">($)</em></span>
+          <input type="text" name="bet" id="odds-bet" value="{{ form.bet }}" inputmode="decimal" placeholder="50">
+        </label>
+      </div>
+      <p class="hint muted">
+        Cards use rank then suit, e.g. As, Kd, 10c. Leave the seed blank for a fresh
+        run. Pot odds are optional; fill in both boxes to check a call.
+      </p>
+      <button class="btn btn-primary" type="submit" id="odds-submit">Calculate</button>
+    </form>
+  </section>
+
+  <section class="panel result-panel" id="odds-result" aria-live="polite">
+    {% if result %}
+    <div class="equity-hero">
+      <span class="eyebrow">Equity</span>
+      <span class="equity-big">{{ result.equity|percent }}</span>
+      <span class="muted">
+        {{ result.street|capitalize }} &middot; {{ result.trials }} trials &middot;
+        &plusmn;{{ result.margin_of_error|percent }} margin of error
+      </span>
+    </div>
+    <div class="odds-metrics">
+      <div class="metric">
+        <span class="metric-label">Win</span>
+        <span class="metric-value">{{ result.win }} &middot; {{ (result.win / result.trials)|percent }}</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Tie</span>
+        <span class="metric-value">{{ result.tie }} &middot; {{ (result.tie / result.trials)|percent }}</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Lose</span>
+        <span class="metric-value">{{ result.lose }} &middot; {{ (result.lose / result.trials)|percent }}</span>
+      </div>
+    </div>
+    {% if pot_result %}
+    <div class="verdict {{ 'verdict-good' if pot_result.worth_calling else 'verdict-bad' }}">
+      <strong>{{ "Call is priced in." if pot_result.worth_calling else "Too expensive to call." }}</strong>
+      <span>
+        Your equity {{ result.equity|percent }} vs required {{ pot_result.required_equity|percent }}.
+        Calling {{ pot_result.bet_to_call_cents|money }} into a {{ pot_result.pot_before_bet_cents|money }} pot
+        (before the bet) {{ "makes money" if pot_result.worth_calling else "loses money" }} in the long run.
+      </span>
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="result-empty">
+      <p class="eyebrow">Result</p>
+      <p>Enter your cards and hit calculate.<br>Equity is simulated locally by this app.</p>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/odds.js" defer></script>
+{% endblock %}

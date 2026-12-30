@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from . import __version__
 from .api import router as api_router
 from .db import connect, init_db
+from .exports import router as exports_router
 from .web import router as web_router
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -37,6 +38,7 @@ app = FastAPI(
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.include_router(web_router)
 app.include_router(api_router)
+app.include_router(exports_router)
 
 
 @app.exception_handler(RequestValidationError)

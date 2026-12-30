@@ -72,10 +72,10 @@ commit. Treat `SPEC.md` as the source of truth.
 
 ## M9 — Odds page and exports
 
-- [ ] Build `/odds` page with card inputs, results and pot-odds verdict
-- [ ] Add CSV and JSON export endpoints
-- [ ] Add tests
-- [ ] Commit
+- [x] Build `/odds` page with card inputs, results and pot-odds verdict
+- [x] Add CSV and JSON export endpoints
+- [x] Add tests
+- [x] Commit
 
 ## M10 — Polish and publish
 

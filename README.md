@@ -2,7 +2,7 @@
 
 The book for poker night: a home poker ledger and Texas Hold'em odds calculator.
 
-> Status: early rebuild. Milestone 8 (equity and pot odds API) is complete.
+> Status: feature-complete for v1.0.0 (milestones 0-9 done).
 
 ## Planned features
 

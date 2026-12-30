@@ -7,8 +7,10 @@ import sqlite3
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
+from homestakes.cards import parse_card_text
 from homestakes.deps import get_conn
 from homestakes.money import parse_money
+from homestakes.odds import pot_odds, required_equity, simulate_equity
 from homestakes.services.games import (
     GameError,
     create_game,
@@ -92,6 +94,15 @@ def _money_or_zero(text: str, label: str) -> int:
         return parse_money(clean)
     except ValueError as exc:
         raise ValueError(f"{label}: {exc}") from exc
+
+
+def _parse_pot_inputs(pot: str, bet: str) -> tuple[int | None, int | None]:
+    pot_text, bet_text = pot.strip(), bet.strip()
+    if not pot_text and not bet_text:
+        return None, None
+    if not pot_text or not bet_text:
+        raise ValueError("enter both the pot and the bet to check pot odds")
+    return parse_money(pot_text), parse_money(bet_text)
 
 
 # --- Dashboard -------------------------------------------------------------
@@ -408,3 +419,75 @@ def delete_form(
 @router.get("/stats", response_class=HTMLResponse)
 def stats_page(request: Request, conn: sqlite3.Connection = Depends(get_conn)):
     return _render(request, "stats.html", {"stats": all_player_stats(conn)})
+
+
+# --- Odds calculator -------------------------------------------------------
+
+ODDS_DEFAULTS = {
+    "hole": "",
+    "board": "",
+    "opponents": "1",
+    "trials": "20000",
+    "seed": "",
+    "pot": "",
+    "bet": "",
+}
+
+
+@router.get("/odds", response_class=HTMLResponse)
+def odds_page(request: Request):
+    return _render(request, "odds.html", {"form": dict(ODDS_DEFAULTS), "result": None})
+
+
+@router.post("/odds", response_class=HTMLResponse)
+def odds_submit(
+    request: Request,
+    hole: str = Form(""),
+    board: str = Form(""),
+    opponents: str = Form("1"),
+    trials: str = Form("20000"),
+    seed: str = Form(""),
+    pot: str = Form(""),
+    bet: str = Form(""),
+):
+    form = {
+        "hole": hole,
+        "board": board,
+        "opponents": opponents,
+        "trials": trials,
+        "seed": seed,
+        "pot": pot,
+        "bet": bet,
+    }
+    context: dict[str, object] = {"form": form, "result": None, "pot_result": None}
+    try:
+        hole_cards = parse_card_text(hole)
+        board_cards = parse_card_text(board)
+        opponents_count = _parse_int(opponents, "opponents must be a whole number")
+        trials_count = _parse_int(trials, "trials must be a whole number")
+        seed_value = (
+            None if not seed.strip() else _parse_int(seed, "seed must be a whole number")
+        )
+        pot_cents, bet_cents = _parse_pot_inputs(pot, bet)
+        if pot_cents is not None and bet_cents is not None:
+            required_equity(pot_cents, bet_cents)
+        result = simulate_equity(
+            hole_cards,
+            board_cards,
+            opponents=opponents_count,
+            trials=trials_count,
+            seed=seed_value,
+        )
+        pot_result = None
+        if pot_cents is not None and bet_cents is not None:
+            pot_result = pot_odds(pot_cents, bet_cents, result.equity)
+    except ValueError as exc:
+        return _render(
+            request,
+            "odds.html",
+            context | {"error": str(exc)},
+            status_code=400,
+        )
+    return _render(
+        request, "odds.html", context | {"result": result, "pot_result": pot_result}
+    )
