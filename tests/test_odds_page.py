@@ -116,3 +116,44 @@ def test_odds_script_is_served(client):
 
     assert response.status_code == 200
     assert "/api/odds" in response.text
+
+
+def test_odds_page_has_hidden_visual_picker_and_card_slots(client):
+    response = client.get("/odds")
+    html = response.text
+
+    assert response.status_code == 200
+    assert 'id="odds-picker" hidden' in html
+    assert 'class="manual-entry"' in html
+    for heading in ("Your hand", "Flop", "Turn", "River"):
+        assert heading in html
+    for index in range(7):
+        assert f'data-slot="{index}"' in html
+
+
+def test_odds_page_renders_full_deck_of_cards(client):
+    html = client.get("/odds").text
+
+    assert html.count('class="deck-card ') == 52
+    for code in ("As", "Ks", "Qs", "Js", "Ts", "2s", "Ah", "Td", "2c"):
+        assert f'data-card="{code}"' in html
+    assert 'aria-label="Ace of spades"' in html
+    assert 'aria-label="Ten of hearts"' in html
+    for glyph in ("♠", "♥", "♦", "♣"):
+        assert glyph in html
+
+
+def test_odds_picker_is_still_rendered_after_a_validation_error(client):
+    response = post_odds_page(client, hole="As Kd", board="Qs Jh 2c", trials="oops")
+
+    assert response.status_code == 400
+    assert response.text.count('class="deck-card ') == 52
+    assert 'value="As Kd"' in response.text
+    assert 'value="Qs Jh 2c"' in response.text
+
+
+def test_odds_script_wires_the_visual_picker(client):
+    script = client.get("/static/odds.js").text
+
+    for fragment in ("deck-card", "dataset.card", "data-slot", "js-picker", "/api/odds"):
+        assert fragment in script

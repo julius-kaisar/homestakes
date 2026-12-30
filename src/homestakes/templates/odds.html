@@ -19,16 +19,71 @@
       <span class="badge">Monte Carlo</span>
     </div>
     <form method="post" action="/odds" class="form" id="odds-form" novalidate>
-      <div class="card-fields">
-        <label>
-          <span>Your hole cards</span>
-          <input type="text" name="hole" id="odds-hole" value="{{ form.hole }}" placeholder="As Kd" autocomplete="off" spellcheck="false" required>
-        </label>
-        <label>
-          <span>Board <em class="muted">(0, 3, 4 or 5 cards)</em></span>
-          <input type="text" name="board" id="odds-board" value="{{ form.board }}" placeholder="Qs Jh 2c" autocomplete="off" spellcheck="false">
-        </label>
+      <div class="manual-entry" id="odds-manual">
+        <div class="card-fields">
+          <label>
+            <span>Your hole cards</span>
+            <input type="text" name="hole" id="odds-hole" value="{{ form.hole }}" placeholder="As Kd" autocomplete="off" spellcheck="false" required>
+          </label>
+          <label>
+            <span>Board <em class="muted">(0, 3, 4 or 5 cards)</em></span>
+            <input type="text" name="board" id="odds-board" value="{{ form.board }}" placeholder="Qs Jh 2c" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+        <p class="hint muted">
+          Type cards as rank then suit, e.g. As, Kd, 10c. Turn on JavaScript for the
+          visual card picker.
+        </p>
       </div>
+
+      <div class="picker" id="odds-picker" hidden>
+        <div class="slot-groups">
+          <div class="slot-group">
+            <span class="slot-label">Your hand</span>
+            <div class="slot-row">
+              <button type="button" class="slot" data-slot="0" aria-label="First hole card"></button>
+              <button type="button" class="slot" data-slot="1" aria-label="Second hole card"></button>
+            </div>
+          </div>
+          <div class="slot-group">
+            <span class="slot-label">Flop</span>
+            <div class="slot-row">
+              <button type="button" class="slot" data-slot="2" aria-label="First flop card"></button>
+              <button type="button" class="slot" data-slot="3" aria-label="Second flop card"></button>
+              <button type="button" class="slot" data-slot="4" aria-label="Third flop card"></button>
+            </div>
+          </div>
+          <div class="slot-group">
+            <span class="slot-label">Turn</span>
+            <div class="slot-row">
+              <button type="button" class="slot" data-slot="5" aria-label="Turn card"></button>
+            </div>
+          </div>
+          <div class="slot-group">
+            <span class="slot-label">River</span>
+            <div class="slot-row">
+              <button type="button" class="slot" data-slot="6" aria-label="River card"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="deck-head">
+          <span class="slot-label">Pick from the deck</span>
+          <button type="button" class="btn btn-small btn-ghost" id="odds-clear">Clear cards</button>
+        </div>
+        <div class="deck-scroll">
+          <div class="deck" id="odds-deck" role="group" aria-label="Deck of cards">
+            {% for card in deck %}
+            <button type="button" class="deck-card {{ card.tone }}" data-card="{{ card.code }}" aria-label="{{ card.label }}" title="{{ card.label }}">
+              <span class="deck-rank">{{ card.rank }}</span>
+              <span class="deck-suit" aria-hidden="true">{{ card.suit }}</span>
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+        <p class="hint muted" id="odds-hint" aria-live="polite">Tap two cards for your hand.</p>
+      </div>
+
       <div class="form-row">
         <label>
           <span>Opponents</span>
@@ -54,8 +109,8 @@
         </label>
       </div>
       <p class="hint muted">
-        Cards use rank then suit, e.g. As, Kd, 10c. Leave the seed blank for a fresh
-        run. Pot odds are optional; fill in both boxes to check a call.
+        Leave the seed blank for a fresh run. Pot odds are optional; fill in both
+        boxes to check a call.
       </p>
       <button class="btn btn-primary" type="submit" id="odds-submit">Calculate</button>
     </form>
@@ -98,7 +153,7 @@
     {% else %}
     <div class="result-empty">
       <p class="eyebrow">Result</p>
-      <p>Enter your cards and hit calculate.<br>Equity is simulated locally by this app.</p>
+      <p>Choose your cards and the numbers appear here.<br>Equity is simulated locally by this app.</p>
     </div>
     {% endif %}
   </section>

@@ -1,22 +1,137 @@
-/* Home Stakes - odds page: call /api/odds without a full page reload. */
+/* Home Stakes - odds page: visual card picker and live /api/odds results. */
 (function () {
   "use strict";
 
   var form = document.getElementById("odds-form");
   var resultPanel = document.getElementById("odds-result");
-  if (!form || !resultPanel) {
+  var picker = document.getElementById("odds-picker");
+  var deckEl = document.getElementById("odds-deck");
+  var hintEl = document.getElementById("odds-hint");
+  var clearButton = document.getElementById("odds-clear");
+  var holeInput = document.getElementById("odds-hole");
+  var boardInput = document.getElementById("odds-board");
+  if (!form || !resultPanel || !picker || !deckEl) {
     return;
   }
 
-  function splitCards(text) {
-    return text
+  var SUITS = { s: "\u2660", h: "\u2665", d: "\u2666", c: "\u2663" };
+  var RANK_TOKENS = {
+    2: "2",
+    3: "3",
+    4: "4",
+    5: "5",
+    6: "6",
+    7: "7",
+    8: "8",
+    9: "9",
+    10: "T",
+    T: "T",
+    J: "J",
+    Q: "Q",
+    K: "K",
+    A: "A",
+  };
+  var SLOT_NAMES = [
+    "first hole card",
+    "second hole card",
+    "first flop card",
+    "second flop card",
+    "third flop card",
+    "turn card",
+    "river card",
+  ];
+  var FULL_HINT = "All seven cards are placed. Tap a card in a slot to remove it.";
+  var EMPTY_HINT = "Tap two cards from the deck for your hand.";
+
+  var state = { hole: [null, null], board: [] };
+  var slotButtons = form.querySelectorAll(".slot[data-slot]");
+  var timer = null;
+  var requestSeq = 0;
+
+  /* --- Card helpers ------------------------------------------------------ */
+
+  function rankLabel(rank) {
+    return rank === "T" ? "10" : rank;
+  }
+
+  function parseCardToken(token) {
+    var text = String(token || "").trim();
+    if (text.length < 2) {
+      return null;
+    }
+    var rankRaw;
+    var suitRaw;
+    if (text.slice(0, 2) === "10") {
+      rankRaw = "10";
+      suitRaw = text.slice(2);
+    } else {
+      rankRaw = text.slice(0, 1);
+      suitRaw = text.slice(1);
+    }
+    var rank = RANK_TOKENS[rankRaw.toUpperCase()];
+    var suit = suitRaw.toLowerCase();
+    if (
+      !rank ||
+      suitRaw.length !== 1 ||
+      !Object.prototype.hasOwnProperty.call(SUITS, suit)
+    ) {
+      return null;
+    }
+    return rank + suit;
+  }
+
+  function splitTokens(text) {
+    return String(text || "")
       .split(/[\s,]+/)
-      .map(function (part) {
-        return part.trim();
-      })
       .filter(function (part) {
         return part.length > 0;
       });
+  }
+
+  function allCards() {
+    return state.hole.filter(Boolean).concat(state.board);
+  }
+
+  function nextSlot() {
+    if (!state.hole[0]) {
+      return { zone: "hole", index: 0 };
+    }
+    if (!state.hole[1]) {
+      return { zone: "hole", index: 1 };
+    }
+    if (state.board.length < 5) {
+      return { zone: "board", index: state.board.length };
+    }
+    return null;
+  }
+
+  function selectionMessage() {
+    var holeCount = state.hole.filter(Boolean).length;
+    if (holeCount < 2) {
+      return EMPTY_HINT;
+    }
+    if (state.board.length === 1 || state.board.length === 2) {
+      return "A flop is three cards \u2014 " + (3 - state.board.length) + " more to go.";
+    }
+    return null;
+  }
+
+  /* --- DOM helpers ------------------------------------------------------- */
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) {
+      node.className = className;
+    }
+    if (text !== undefined) {
+      node.textContent = text;
+    }
+    return node;
+  }
+
+  function fieldValue(name) {
+    var input = form.elements[name];
+    return input ? String(input.value) : "";
   }
 
   function pct(value) {
@@ -32,22 +147,135 @@
     return sign + "$" + amount;
   }
 
-  function el(tag, className, text) {
-    var node = document.createElement(tag);
-    if (className) {
-      node.className = className;
+  /* --- Rendering --------------------------------------------------------- */
+
+  function initFromInputs() {
+    var used = {};
+    var holePlaced = 0;
+    state.hole = [null, null];
+    state.board = [];
+
+    splitTokens(holeInput ? holeInput.value : "").forEach(function (token) {
+      var code = parseCardToken(token);
+      if (code && holePlaced < 2 && !used[code]) {
+        state.hole[holePlaced] = code;
+        holePlaced += 1;
+        used[code] = true;
+      }
+    });
+    splitTokens(boardInput ? boardInput.value : "").forEach(function (token) {
+      var code = parseCardToken(token);
+      if (code && state.board.length < 5 && !used[code]) {
+        state.board.push(code);
+        used[code] = true;
+      }
+    });
+  }
+
+  function syncInputs() {
+    if (holeInput) {
+      holeInput.value = state.hole.filter(Boolean).join(" ");
     }
-    if (text !== undefined) {
-      node.textContent = text;
+    if (boardInput) {
+      boardInput.value = state.board.join(" ");
     }
-    return node;
+  }
+
+  function renderSlots() {
+    var next = nextSlot();
+    var nextIndex = next ? (next.zone === "hole" ? next.index : 2 + next.index) : -1;
+    slotButtons.forEach(function (button) {
+      var index = Number(button.dataset.slot);
+      var card = index < 2 ? state.hole[index] : state.board[index - 2] || null;
+      var red = Boolean(card) && (card.charAt(1) === "h" || card.charAt(1) === "d");
+      button.disabled = !card;
+      button.classList.toggle("filled", Boolean(card));
+      button.classList.toggle("next", index === nextIndex);
+      button.classList.toggle("red", red);
+      button.replaceChildren();
+      if (card) {
+        var rank = el("span", "slot-rank", rankLabel(card.charAt(0)));
+        var suit = el("span", "slot-suit", SUITS[card.charAt(1)]);
+        suit.setAttribute("aria-hidden", "true");
+        button.append(rank, suit);
+        button.setAttribute("aria-label", "Remove " + card + " from " + SLOT_NAMES[index]);
+        button.title = "Remove " + card;
+      } else {
+        button.setAttribute("aria-label", "Empty " + SLOT_NAMES[index] + " slot");
+        button.removeAttribute("title");
+      }
+    });
+  }
+
+  function renderDeck() {
+    var used = {};
+    allCards().forEach(function (code) {
+      used[code] = true;
+    });
+    deckEl.querySelectorAll(".deck-card").forEach(function (button) {
+      var isUsed = Boolean(used[button.dataset.card]);
+      button.disabled = isUsed;
+      button.classList.toggle("used", isUsed);
+    });
+  }
+
+  function renderHint(message) {
+    if (!hintEl) {
+      return;
+    }
+    if (message) {
+      hintEl.textContent = message;
+      return;
+    }
+    var holeCount = state.hole.filter(Boolean).length;
+    var boardCount = state.board.length;
+    if (holeCount < 2) {
+      hintEl.textContent = EMPTY_HINT;
+    } else if (boardCount === 0) {
+      hintEl.textContent = "Preflop. Add a flop (three cards) when it is dealt.";
+    } else if (boardCount === 1 || boardCount === 2) {
+      hintEl.textContent =
+        "A flop is three cards \u2014 " + (3 - boardCount) + " more to go.";
+    } else if (boardCount === 3) {
+      hintEl.textContent = "Flop set. Add the turn and river if you have them.";
+    } else if (boardCount === 4) {
+      hintEl.textContent = "Turn set. Add the river if it has been dealt.";
+    } else {
+      hintEl.textContent = FULL_HINT;
+    }
+  }
+
+  function renderAll() {
+    renderSlots();
+    renderDeck();
+    syncInputs();
+    renderHint();
+  }
+
+  function showPlaceholder(message) {
+    resultPanel.classList.remove("is-updating");
+    var wrapper = el("div", "result-empty");
+    wrapper.append(el("p", "eyebrow", "Result"));
+    wrapper.append(el("p", "", message));
+    resultPanel.replaceChildren(wrapper);
   }
 
   function showError(message) {
-    resultPanel.replaceChildren(el("div", "alert alert-error", message));
+    resultPanel.classList.remove("is-updating");
+    var alert = el("div", "alert alert-error", message);
+    alert.setAttribute("role", "alert");
+    resultPanel.replaceChildren(alert);
+  }
+
+  function clearServerError() {
+    var alert = document.querySelector(".main > .alert-error");
+    if (alert) {
+      alert.remove();
+    }
   }
 
   function renderResult(data) {
+    resultPanel.classList.remove("is-updating");
     var fragment = document.createDocumentFragment();
 
     var hero = el("div", "equity-hero");
@@ -59,9 +287,9 @@
         "span",
         "muted",
         street +
-          " · " +
+          " \u00b7 " +
           data.trials.toLocaleString("en-US") +
-          " trials · ±" +
+          " trials \u00b7 \u00b1" +
           pct(data.margin_of_error) +
           " margin of error",
       ),
@@ -80,7 +308,7 @@
         el(
           "span",
           "metric-value",
-          pair[1].toLocaleString("en-US") + " · " + pct(pair[1] / data.trials),
+          pair[1].toLocaleString("en-US") + " \u00b7 " + pct(pair[1] / data.trials),
         ),
       );
       metrics.append(metric);
@@ -116,21 +344,36 @@
     resultPanel.replaceChildren(fragment);
   }
 
-  function buildPayload() {
-    var payload = {
-      hole: splitCards(form.hole.value),
-      board: splitCards(form.board.value),
-      opponents: Number(form.opponents.value || 1),
-      trials: Number(form.trials.value || 20000),
-    };
+  /* --- API request ------------------------------------------------------- */
 
-    var seedText = form.seed.value.trim();
-    if (seedText !== "") {
-      payload.seed = Number(seedText);
+  function buildPayload() {
+    var opponents = Number(fieldValue("opponents").trim());
+    var trials = Number(fieldValue("trials").trim());
+    if (!Number.isInteger(opponents) || opponents < 1 || opponents > 9) {
+      throw new Error("Opponents must be a whole number between 1 and 9.");
+    }
+    if (!Number.isInteger(trials) || trials < 1000 || trials > 200000) {
+      throw new Error("Trials must be a whole number between 1,000 and 200,000.");
     }
 
-    var potText = form.pot.value.trim();
-    var betText = form.bet.value.trim();
+    var payload = {
+      hole: state.hole.slice(),
+      board: state.board.slice(),
+      opponents: opponents,
+      trials: trials,
+    };
+
+    var seedText = fieldValue("seed").trim();
+    if (seedText !== "") {
+      var seed = Number(seedText);
+      if (!Number.isInteger(seed)) {
+        throw new Error("Seed must be a whole number.");
+      }
+      payload.seed = seed;
+    }
+
+    var potText = fieldValue("pot").trim();
+    var betText = fieldValue("bet").trim();
     if (potText !== "" || betText !== "") {
       if (potText === "" || betText === "") {
         throw new Error("Enter both the pot and the bet to check pot odds.");
@@ -148,20 +391,17 @@
         throw new Error("Enter the pot and bet as dollar amounts.");
       }
     }
-
-    if (
-      !Number.isFinite(payload.opponents) ||
-      !Number.isFinite(payload.trials) ||
-      (payload.seed !== undefined && !Number.isFinite(payload.seed))
-    ) {
-      throw new Error("Opponents, trials and seed must be numbers.");
-    }
     return payload;
   }
 
-  form.addEventListener("submit", async function (event) {
-    event.preventDefault();
-    var submit = document.getElementById("odds-submit");
+  async function runCompute() {
+    var mySeq = requestSeq;
+    var message = selectionMessage();
+    if (message) {
+      showPlaceholder(message);
+      return;
+    }
+
     var payload;
     try {
       payload = buildPayload();
@@ -170,13 +410,11 @@
       return;
     }
 
-    if (submit) {
-      submit.disabled = true;
-      submit.textContent = "Dealing…";
+    if (resultPanel.querySelector(".equity-hero")) {
+      resultPanel.classList.add("is-updating");
+    } else {
+      showPlaceholder("Shuffling the deck and counting\u2026");
     }
-    resultPanel.replaceChildren(
-      el("div", "result-empty", "Shuffling the deck and counting…"),
-    );
 
     try {
       var response = await fetch("/api/odds", {
@@ -187,6 +425,9 @@
       var body = await response.json().catch(function () {
         return {};
       });
+      if (mySeq !== requestSeq) {
+        return;
+      }
       if (!response.ok) {
         var detail =
           typeof body.detail === "string"
@@ -195,14 +436,111 @@
         showError(detail);
         return;
       }
+      clearServerError();
       renderResult(body);
     } catch (error) {
-      showError("The odds service could not be reached. Is the app still running?");
-    } finally {
-      if (submit) {
-        submit.disabled = false;
-        submit.textContent = "Calculate";
+      if (mySeq !== requestSeq) {
+        return;
       }
+      showError("The odds service could not be reached. Is the app still running?");
     }
+  }
+
+  function scheduleCompute(delay) {
+    requestSeq += 1;
+    if (timer) {
+      clearTimeout(timer);
+    }
+    timer = setTimeout(
+      function () {
+        timer = null;
+        runCompute();
+      },
+      delay === undefined ? 140 : delay,
+    );
+  }
+
+  /* --- Events ------------------------------------------------------------ */
+
+  slotButtons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      var index = Number(button.dataset.slot);
+      if (index < 2) {
+        if (!state.hole[index]) {
+          return;
+        }
+        state.hole[index] = null;
+      } else {
+        var boardIndex = index - 2;
+        if (boardIndex >= state.board.length) {
+          return;
+        }
+        state.board.splice(boardIndex, 1);
+      }
+      renderAll();
+      scheduleCompute();
+    });
   });
+
+  deckEl.addEventListener("click", function (event) {
+    var button = event.target.closest(".deck-card");
+    if (!button || button.disabled) {
+      return;
+    }
+    var next = nextSlot();
+    if (!next) {
+      renderHint(FULL_HINT);
+      return;
+    }
+    var code = button.dataset.card;
+    if (next.zone === "hole") {
+      state.hole[next.index] = code;
+    } else {
+      state.board.push(code);
+    }
+    renderAll();
+    scheduleCompute();
+  });
+
+  if (clearButton) {
+    clearButton.addEventListener("click", function () {
+      state.hole = [null, null];
+      state.board = [];
+      requestSeq += 1;
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      renderAll();
+      clearServerError();
+      showPlaceholder(EMPTY_HINT);
+    });
+  }
+
+  ["opponents", "trials", "seed", "pot", "bet"].forEach(function (name) {
+    var input = form.elements[name];
+    if (!input) {
+      return;
+    }
+    input.addEventListener("change", function () {
+      scheduleCompute(100);
+    });
+  });
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    requestSeq += 1;
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    runCompute();
+  });
+
+  /* --- Start ------------------------------------------------------------- */
+
+  initFromInputs();
+  form.classList.add("js-picker");
+  picker.hidden = false;
+  renderAll();
 })();
