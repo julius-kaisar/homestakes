@@ -1,35 +1,230 @@
 # Home Stakes
 
-The book for poker night: a home poker ledger and Texas Hold'em odds calculator.
+**The book for poker night.** A local web app for the money side of a home Texas
+Hold'em game: seats, buy-ins, cash-outs, settlement, long-run player stats and a
+Monte Carlo odds calculator.
 
-> Status: feature-complete for v1.0.0 (milestones 0-9 done).
+[![CI](https://github.com/julius-kaisar/homestakes/actions/workflows/ci.yml/badge.svg)](https://github.com/julius-kaisar/homestakes/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.15-3776AB?logo=python&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-green)
 
-## Planned features
+![Home Stakes dashboard](docs/screenshots/dashboard.png)
 
-- **Games:** seat players, record buy-ins, rebuys, cash-outs and adjustments,
-  check that the table balances, and settle who pays whom.
-- **Players:** long-run results and stats across closed games.
-- **Odds:** Monte Carlo equity against 1-9 random opponents and a pot-odds
-  check.
+## Features
 
-## Development
+### Games and the ledger
 
-Python 3.15 is managed with [uv](https://docs.astral.sh/uv/).
+- Create a game with label, location, blinds and a default buy-in.
+- Seat players (optional seat number; reseating updates the seat) and remove
+  players who have no transactions yet.
+- Record buy-ins, rebuys, cash-outs and signed adjustments in dollars; every
+  amount is stored as integer cents.
+- Live balance of total buy-ins, cash-outs, adjustments and discrepancy, plus
+  the list of seated players who have not cashed out yet. The table is **short**
+  when cash-outs plus adjustments are below buy-ins, and **over** when above.
+- Close a game only when it balances (or force-close an unbalanced night),
+  reopen it, void it with a reason, restore it, or delete it permanently.
+- Closed and voided games are read-only until reopened or restored. Voided
+  games keep every row but are excluded from stats.
+
+### Settlement
+
+For a balanced game, Home Stakes matches losers to winners largest-first, with
+ties broken by player id. Payments are deterministic, square every player
+exactly, and use at most `players - 1` transfers.
+
+### Players and stats
+
+- Roster with unique, case-insensitive names and optional notes.
+- Player pages show career stats and results in each closed game.
+- Stats across closed, non-voided games: games played, net, best and worst
+  night, wins, win rate.
+
+### Odds calculator
+
+- Exact hand evaluator for 5 to 7 cards: every standard category with kickers,
+  wheel straights, and ties detected by identical scores.
+- Monte Carlo equity against 1 to 9 random opponents from preflop to river,
+  with optional seed for repeatable results. Ties split the pot fairly
+  (`1 / (1 + k)` for `k` tied opponents).
+- Pot-odds check: required equity is `bet / (pot + 2 × bet)`; a call is worth
+  making when estimated equity is at least that number.
+- The `/odds` page works as a plain server-rendered form and is progressively
+  enhanced with a little vanilla JavaScript that calls `POST /api/odds`.
+
+### Exports
+
+- `GET /export/games.csv` — one summary row per game.
+- `GET /export/backup.json` — all tables (`players`, `games`, `game_players`,
+  `transactions`) with export timestamp and app version.
+
+### Storage
+
+- SQLite through Python's stdlib `sqlite3`, foreign keys on, WAL mode for file
+  databases, schema created idempotently on startup.
+- No accounts, no external services, no telemetry. Everything stays on your
+  machine.
+
+## Screenshots
+
+| Live game | Closed game and settlement |
+| --- | --- |
+| ![Live game with ledger and awaiting cash-out](docs/screenshots/game-live.png) | ![Closed balanced game with settlement](docs/screenshots/game-settled.png) |
+| **Player stats** | **Odds calculator** |
+| ![Player stats table](docs/screenshots/stats.png) | ![Odds calculator with pot odds verdict](docs/screenshots/odds-result.png) |
+
+## Quick start
+
+Home Stakes needs **Python 3.15** and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync
 uv run uvicorn homestakes.main:app --reload
-uv run pytest
-uv run ruff check .
 ```
 
-Open <http://localhost:8000> or <http://localhost:8000/health>.
+Open <http://127.0.0.1:8000>. The first run creates `data/homestakes.db`.
 
-## Docs
+Try the flow: add players on `/players`, start a game on `/games/new`, seat
+everyone, record buy-ins and cash-outs on the game page, then close the game
+once "The table balances." appears. The game page shows who pays whom.
 
-- [SPEC.md](SPEC.md): product and domain rules
-- [PLAN.md](PLAN.md): milestone checklist
+## Configuration
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `HOMESTAKES_DB` | `data/homestakes.db` | Path to the SQLite database file |
+
+Parent directories are created automatically. Example on PowerShell:
+
+```powershell
+$env:HOMESTAKES_DB = "D:\poker\homestakes.db"
+uv run uvicorn homestakes.main:app
+```
+
+On bash/zsh:
+
+```bash
+HOMESTAKES_DB=~/poker/homestakes.db uv run uvicorn homestakes.main:app
+```
+
+## Odds API
+
+`POST /api/odds` accepts JSON:
+
+```json
+{
+  "hole": ["As", "Kd"],
+  "board": [],
+  "opponents": 1,
+  "trials": 20000,
+  "pot_before_bet_cents": 100,
+  "bet_to_call_cents": 50
+}
+```
+
+- `hole` — exactly 2 cards. `board` — 0, 3, 4 or 5 cards. Cards are rank then
+  suit (`As`, `Td`, `10c`); input is case-insensitive and duplicates are
+  rejected across hole and board.
+- `opponents` — 1 to 9 (default 1).
+- `trials` — 1,000 to 200,000 (default 20,000).
+- `seed` — optional integer for repeatable simulations.
+- `pot_before_bet_cents` and `bet_to_call_cents` — optional, must be positive
+  integers and supplied together.
+
+The response contains `win`, `tie`, `lose`, `equity`, `margin_of_error`
+(`sqrt(equity * (1 - equity) / trials)`), `trials` and `street`. When pot odds
+were requested it also includes:
+
+```json
+"pot_odds": {
+  "required_equity": 0.25,
+  "worth_calling": true,
+  "pot_before_bet_cents": 100,
+  "bet_to_call_cents": 50
+}
+```
+
+Invalid input returns HTTP 400 with a readable `detail`, for example:
+
+```json
+{"detail": "'Zz' is not a card like As or Td"}
+```
+
+Interactive API docs are available at `/docs` while the app is running.
+
+## Development
+
+```bash
+uv sync --locked
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest
+```
+
+Optional pre-commit hooks (ruff lint and format):
+
+```bash
+uv run pre-commit install
+```
+
+Tests use temporary SQLite databases and FastAPI's `TestClient`; Monte Carlo
+tests use fixed seeds. GitHub Actions runs lint, format check and the test suite
+on Python 3.15 for every push and pull request.
+
+### Project layout
+
+```text
+src/homestakes/
+  main.py          FastAPI app, static mount, validation handler
+  api.py           POST /api/odds
+  web.py           HTML pages and form handlers
+  exports.py       CSV and JSON exports
+  cards.py         card parsing and the 52-card deck
+  evaluator.py     exact 5-7 card hand evaluator
+  odds.py          Monte Carlo equity and pot odds
+  money.py         dollar <-> cents helpers
+  db.py            SQLite connection helpers
+  schema.sql       tables, constraints and indexes
+  services/        players, games, ledger, settlement, lifecycle, stats
+  templates/       Jinja2 pages
+  static/          style.css, odds.js
+tests/             pytest suite
+docs/screenshots/  screenshots used in this README
+SPEC.md            product and domain specification
+PLAN.md            milestone checklist and stretch backlog
+```
+
+## Deploy and backup notes
+
+- Home Stakes is meant for a **trusted local network**. It has no login; do not
+  expose it directly to the internet without putting authentication or a
+  reverse proxy with TLS in front of it.
+- For a shared machine on your LAN, run a single process and point the database
+  at a persistent path:
+
+  ```bash
+  HOMESTAKES_DB=/srv/homestakes/homestakes.db uv run uvicorn homestakes.main:app --host 0.0.0.0 --port 8000
+  ```
+
+- **Backup:** `GET /export/backup.json` is a consistent JSON snapshot of every
+  table while the app is running. For a full SQLite backup, stop the app and
+  copy the database file (WAL changes are checkpointed on clean shutdown).
+- **Restore:** stop the app and replace the database file with your saved copy.
+  The JSON export is for safekeeping and analysis; there is no automatic import
+  yet.
+- There are no secrets in the repository. `data/`, `*.db` and `.env` are
+  git-ignored.
+
+## Roadmap
+
+- Optional PIN gate for shared networks
+- PWA/offline install
+- Multi-currency support
+- Blind timer
+- Bankroll chart
+- Docker image
+- JSON backup import
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).

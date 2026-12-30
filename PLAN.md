@@ -79,9 +79,9 @@ commit. Treat `SPEC.md` as the source of truth.
 
 ## M10 — Polish and publish
 
-- [ ] Add screenshots, finished README, roadmap and deploy/backup notes
-- [ ] Verify CI green, tag `v1.0.0`
-- [ ] Connect personal GitHub remote and make repository public
+- [x] Add screenshots, finished README, roadmap and deploy/backup notes
+- [x] Verify CI green, tag `v1.0.0`
+- [x] Connect personal GitHub remote and make repository public
 
 ## Stretch backlog
 
