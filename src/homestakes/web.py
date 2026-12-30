@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from homestakes.cards import parse_card_text
 from homestakes.deps import get_conn
+from homestakes.hand_read import read_hand
 from homestakes.money import parse_money
 from homestakes.odds import pot_odds, required_equity, simulate_equity
 from homestakes.services.games import (
@@ -465,7 +466,7 @@ def odds_page(request: Request):
     return _render(
         request,
         "odds.html",
-        {"form": dict(ODDS_DEFAULTS), "result": None} | _picker_context(),
+        {"form": dict(ODDS_DEFAULTS), "result": None, "hand": None} | _picker_context(),
     )
 
 
@@ -493,6 +494,7 @@ def odds_submit(
         "form": form,
         "result": None,
         "pot_result": None,
+        "hand": None,
     } | _picker_context()
     try:
         hole_cards = parse_card_text(hole)
@@ -512,6 +514,7 @@ def odds_submit(
             trials=trials_count,
             seed=seed_value,
         )
+        hand = read_hand(hole_cards, board_cards)
         pot_result = None
         if pot_cents is not None and bet_cents is not None:
             pot_result = pot_odds(pot_cents, bet_cents, result.equity)
@@ -523,5 +526,7 @@ def odds_submit(
             status_code=400,
         )
     return _render(
-        request, "odds.html", context | {"result": result, "pot_result": pot_result}
+        request,
+        "odds.html",
+        context | {"result": result, "pot_result": pot_result, "hand": hand},
     )

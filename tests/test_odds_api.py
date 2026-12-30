@@ -29,8 +29,61 @@ def test_api_returns_equity_fields_and_street(client):
         "margin_of_error": pytest.approx(math.sqrt(0.25 / 1000)),
         "trials": 1000,
         "street": "river",
+        "hand": {"made": "Royal flush", "draws": []},
     }
     assert "pot_odds" not in body
+
+
+def test_api_returns_preflop_starting_hand(client):
+    response = post_odds(
+        client,
+        {"hole": ["As", "Ks"], "opponents": 1, "trials": 1000, "seed": 1},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["hand"] == {"made": "Ace-King suited", "draws": []}
+
+
+def test_api_returns_made_hand_and_draws(client):
+    response = post_odds(
+        client,
+        {
+            "hole": ["6h", "7h"],
+            "board": ["8h", "9h", "2c"],
+            "opponents": 1,
+            "trials": 1000,
+            "seed": 1,
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["street"] == "flop"
+    assert body["hand"] == {
+        "made": "Nine high",
+        "draws": [
+            {"name": "Flush draw", "outs": 9},
+            {"name": "Open-ended straight draw", "outs": 8},
+        ],
+    }
+
+
+def test_api_returns_no_draws_on_the_river(client):
+    response = post_odds(
+        client,
+        {
+            "hole": ["6h", "7h"],
+            "board": ["8h", "9h", "2c", "Ks", "Qc"],
+            "opponents": 1,
+            "trials": 1000,
+            "seed": 1,
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["street"] == "river"
+    assert body["hand"] == {"made": "King high", "draws": []}
 
 
 def test_api_defaults_trials_to_twenty_thousand(client):

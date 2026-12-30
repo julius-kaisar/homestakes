@@ -169,6 +169,53 @@ def test_odds_script_wires_the_visual_picker(client):
         "dataset.suit",
         "data-slot",
         "js-picker",
+        "odds-read",
+        "hand.made",
         "/api/odds",
     ):
         assert fragment in script
+
+
+def test_odds_page_has_hand_readout_markup(client):
+    html = client.get("/odds").text
+
+    assert 'id="odds-read"' in html
+    assert 'id="odds-read-made"' in html
+    assert 'id="odds-read-draws"' in html
+    assert 'id="odds-read-list"' in html
+    assert "You have" in html
+    assert "Waiting on" in html
+
+
+def test_odds_page_renders_made_hand_and_draws_server_side(client):
+    response = post_odds_page(
+        client,
+        hole="6h 7h",
+        board="8h 9h 2c",
+        trials="1000",
+        seed="1",
+    )
+
+    assert response.status_code == 200
+    assert "Nine high" in response.text
+    assert "Flush draw (9 outs)" in response.text
+    assert "Open-ended straight draw (8 outs)" in response.text
+    assert 'class="hand-read result-hand"' in response.text
+
+
+def test_odds_page_hand_readout_for_preflop_and_no_draws(client):
+    preflop = post_odds_page(client, hole="As Ks", trials="1000", seed="1")
+    assert preflop.status_code == 200
+    assert "Ace-King suited" in preflop.text
+    assert "No draws yet." not in preflop.text
+
+    flop = post_odds_page(
+        client,
+        hole="As Kd",
+        board="2c 7h 9s",
+        trials="1000",
+        seed="1",
+    )
+    assert flop.status_code == 200
+    assert "Ace high" in flop.text
+    assert "No draws yet." in flop.text

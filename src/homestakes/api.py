@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from homestakes.hand_read import read_hand
 from homestakes.odds import pot_odds, required_equity, simulate_equity
 
 router = APIRouter(prefix="/api", tags=["odds"])
@@ -42,6 +43,7 @@ def calculate_odds(payload: OddsRequest) -> dict[str, object]:
             trials=payload.trials,
             seed=payload.seed,
         )
+        hand = read_hand(payload.hole, payload.board)
         body: dict[str, object] = {
             "win": equity.win,
             "tie": equity.tie,
@@ -50,6 +52,7 @@ def calculate_odds(payload: OddsRequest) -> dict[str, object]:
             "margin_of_error": equity.margin_of_error,
             "trials": equity.trials,
             "street": equity.street,
+            "hand": hand.as_dict(),
         }
         if pot_cents is not None and bet_cents is not None:
             verdict = pot_odds(pot_cents, bet_cents, equity.equity)

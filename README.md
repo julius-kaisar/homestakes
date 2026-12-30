@@ -49,12 +49,17 @@ exactly, and use at most `players - 1` transfers.
   (`1 / (1 + k)` for `k` tied opponents).
 - Pot-odds check: required equity is `bet / (pot + 2 × bet)`; a call is worth
   making when estimated equity is at least that number.
+- Hand readout: names your current made hand (for example `Pair of aces`,
+  `Nine high`, `Royal flush`) and, on the flop and turn, the draws you are
+  waiting on with their outs (`Flush draw`, `Open-ended straight draw`,
+  `Gutshot straight draw`). Preflop shows the starting hand such as
+  `Ace-King suited` or `Pocket aces`.
 - The `/odds` page has a visual card picker: tap a rank and a suit (in either
   order) to deal the next card into your hand, flop, turn or river slots. Cards
   already on the table grey out, filled slots can be tapped to remove a card,
-  and the result updates automatically as soon as the deal is valid (preflop,
-  flop, turn or river). Without JavaScript the page falls back to a
-  server-rendered form where cards are typed as `As Kd`.
+  and the result and hand readout update automatically as soon as the deal is
+  valid (preflop, flop, turn or river). Without JavaScript the page falls back
+  to a server-rendered form where cards are typed as `As Kd`.
 
 ### Exports
 
@@ -75,7 +80,7 @@ exactly, and use at most `players - 1` transfers.
 | --- | --- |
 | ![Live game with ledger and awaiting cash-out](docs/screenshots/game-live.png) | ![Closed balanced game with settlement](docs/screenshots/game-settled.png) |
 | **Player stats** | **Odds calculator** |
-| ![Player stats table](docs/screenshots/stats.png) | ![Odds calculator with pot odds verdict](docs/screenshots/odds-result.png) |
+| ![Player stats table](docs/screenshots/stats.png) | ![Odds calculator with made hand, draws and pot odds verdict](docs/screenshots/odds-result.png) |
 
 ## Quick start
 
@@ -94,8 +99,9 @@ once "The table balances." appears. The game page shows who pays whom.
 
 On `/odds`, tap a rank and a suit for each of your two hole cards and the
 equity appears immediately; keep picking to add a flop (three cards), then the
-turn and river. Tap any filled slot to take that card back, or "Clear cards" to
-start over.
+turn and river. Under the slots a readout names your made hand and, once the
+flop is out, any draws you are waiting on and their outs. Tap any filled slot to
+take that card back, or "Clear cards" to start over.
 
 ## Configuration
 
@@ -141,8 +147,21 @@ HOMESTAKES_DB=~/poker/homestakes.db uv run uvicorn homestakes.main:app
   integers and supplied together.
 
 The response contains `win`, `tie`, `lose`, `equity`, `margin_of_error`
-(`sqrt(equity * (1 - equity) / trials)`), `trials` and `street`. When pot odds
-were requested it also includes:
+(`sqrt(equity * (1 - equity) / trials)`), `trials` and `street`. It also
+includes a `hand` readout: the current made hand (or starting hand preflop) and
+any draws with their outs (flop and turn only):
+
+```json
+"hand": {
+  "made": "Nine high",
+  "draws": [
+    {"name": "Flush draw", "outs": 9},
+    {"name": "Open-ended straight draw", "outs": 8}
+  ]
+}
+```
+
+When pot odds were requested it also includes:
 
 ```json
 "pot_odds": {

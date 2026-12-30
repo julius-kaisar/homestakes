@@ -192,6 +192,15 @@ one transaction:
 - Worth calling when estimated equity is greater than or equal to required
   equity.
 
+### Hand readout
+
+- Name the current made hand from the known cards (or the starting hand
+  preflop, e.g. `Ace-King suited`, `Pocket aces`).
+- On the flop and turn, list draws the hero is waiting on with clean outs:
+  flush draw (9), open-ended straight draw (8), gutshot straight draw (4).
+- Board-only draws that do not need a hole card are not hero draws. No draws
+  are listed preflop or on the river.
+
 ### HTTP API
 
 `POST /api/odds` accepts JSON:
@@ -208,9 +217,11 @@ one transaction:
 ```
 
 `pot_before_bet_cents` and `bet_to_call_cents` are optional and must be supplied
-together. The response includes the equity fields and, when pot odds were
-requested, a `pot_odds` object with `required_equity`, `worth_calling` and the
-two input amounts. Invalid input returns HTTP 400 with a readable `detail`.
+together. The response includes the equity fields and a `hand` object with the
+made hand (`made`) and any draws (`draws`, each with `name` and `outs`). When
+pot odds were requested it also includes a `pot_odds` object with
+`required_equity`, `worth_calling` and the two input amounts. Invalid input
+returns HTTP 400 with a readable `detail`.
 
 Default trials: 20,000. Allowed range: 1,000 to 200,000.
 
@@ -227,7 +238,7 @@ odds page.
 - `/games/{id}`: game summary, seating, transactions, balance status, settlement
   and lifecycle actions (close, reopen, void, restore, delete).
 - `/stats`: player stats table.
-- `/odds`: odds form and results.
+- `/odds`: odds form, hand readout and results.
 - `/export/games.csv` and `/export/backup.json`.
 - `/health`: JSON status.
 

@@ -9,6 +9,10 @@
   var clearButton = document.getElementById("odds-clear");
   var holeInput = document.getElementById("odds-hole");
   var boardInput = document.getElementById("odds-board");
+  var readEl = document.getElementById("odds-read");
+  var readMade = document.getElementById("odds-read-made");
+  var readDraws = document.getElementById("odds-read-draws");
+  var readList = document.getElementById("odds-read-list");
   if (!form || !resultPanel || !picker) {
     return;
   }
@@ -278,15 +282,54 @@
     }
   }
 
+  function hideRead() {
+    if (readEl) {
+      readEl.hidden = true;
+    }
+  }
+
+  function showRead(hand, street) {
+    if (!readEl || !readMade || !readDraws || !readList || !hand || !hand.made) {
+      hideRead();
+      return;
+    }
+    var serverRead = document.querySelector(".result-hand");
+    if (serverRead) {
+      serverRead.remove();
+    }
+    readMade.textContent = hand.made;
+    var waiting = street === "flop" || street === "turn";
+    readDraws.hidden = !waiting;
+    readList.replaceChildren();
+    if (waiting) {
+      var draws = Array.isArray(hand.draws) ? hand.draws : [];
+      if (draws.length === 0) {
+        readList.append(el("span", "muted", "No draws yet."));
+      } else {
+        draws.forEach(function (draw, index) {
+          if (index > 0) {
+            readList.append(el("span", "hand-read-sep", " \u00b7 "));
+          }
+          readList.append(
+            el("span", "", draw.name + " (" + draw.outs + " outs)"),
+          );
+        });
+      }
+    }
+    readEl.hidden = false;
+  }
+
   function renderAll() {
     renderSlots();
     renderPicker();
     syncInputs();
+    hideRead();
     renderHint();
   }
 
   function showPlaceholder(message) {
     resultPanel.classList.remove("is-updating");
+    hideRead();
     var wrapper = el("div", "result-empty");
     wrapper.append(el("p", "eyebrow", "Result"));
     wrapper.append(el("p", "", message));
@@ -375,6 +418,7 @@
     }
 
     resultPanel.replaceChildren(fragment);
+    showRead(data.hand, data.street);
   }
 
   /* --- API request ------------------------------------------------------- */

@@ -67,6 +67,17 @@
           </div>
         </div>
 
+        <div class="hand-read" id="odds-read" aria-live="polite" hidden>
+          <div class="hand-read-row">
+            <span class="slot-label">You have</span>
+            <strong class="hand-read-made" id="odds-read-made"></strong>
+          </div>
+          <div class="hand-read-row" id="odds-read-draws" hidden>
+            <span class="slot-label">Waiting on</span>
+            <span class="hand-read-list" id="odds-read-list"></span>
+          </div>
+        </div>
+
         <div class="picker-panel">
           <div class="picker-head">
             <span class="slot-label">Pick a card</span>
@@ -120,6 +131,20 @@
 
   <section class="panel result-panel" id="odds-result" aria-live="polite">
     {% if result %}
+    {% if hand %}
+    <div class="hand-read result-hand">
+      <div class="hand-read-row">
+        <span class="slot-label">You have</span>
+        <strong class="hand-read-made">{{ hand.made }}</strong>
+      </div>
+      {% if result.street in ("flop", "turn") %}
+      <div class="hand-read-row">
+        <span class="slot-label">Waiting on</span>
+        <span class="hand-read-list">{% for draw in hand.draws %}{{ draw.name }} ({{ draw.outs }} outs){% if not loop.last %} &middot; {% endif %}{% endfor %}{% if not hand.draws %}No draws yet.{% endif %}</span>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
     <div class="equity-hero">
       <span class="eyebrow">Equity</span>
       <span class="equity-big">{{ result.equity|percent }}</span>

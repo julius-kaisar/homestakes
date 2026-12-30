@@ -843,6 +843,53 @@ td .muted {
   line-height: 1;
 }
 
+.hand-read {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.55rem 0.75rem 0.6rem;
+  border: 1px solid rgba(233, 196, 106, 0.28);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--radius-sm);
+  background: rgba(233, 196, 106, 0.07);
+}
+
+.hand-read[hidden],
+.hand-read-row[hidden] {
+  display: none;
+}
+
+.hand-read-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.65rem;
+}
+
+.hand-read .slot-label {
+  flex: 0 0 5.4rem;
+}
+
+.hand-read-made {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.hand-read-list {
+  color: var(--gold-strong);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.hand-read-sep {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.result-hand {
+  margin-bottom: 0.35rem;
+}
+
 .picker-panel {
   display: grid;
   gap: 0.65rem;
