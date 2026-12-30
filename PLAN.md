@@ -26,11 +26,11 @@ commit. Treat `SPEC.md` as the source of truth.
 
 ## M3 — Transactions and game summary
 
-- [ ] Add buy-in, cash-out and adjustment recording with validation
-- [ ] Add transaction delete and game summary (nets, totals, discrepancy,
+- [x] Add buy-in, cash-out and adjustment recording with validation
+- [x] Add transaction delete and game summary (nets, totals, discrepancy,
       awaiting cash-outs)
-- [ ] Add tests for balanced, short, over and edge cases
-- [ ] Commit
+- [x] Add tests for balanced, short, over and edge cases
+- [x] Commit
 
 ## M4 — Settlement
 
