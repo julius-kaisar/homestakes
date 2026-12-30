@@ -57,10 +57,10 @@ commit. Treat `SPEC.md` as the source of truth.
 
 ## M7 — Cards and hand evaluator
 
-- [ ] Add card parser with clear validation errors
-- [ ] Add 5-7 card evaluator with category, kickers and wheel straight
-- [ ] Add tests for every category, kicker comparisons, ties and fuzz check
-- [ ] Commit
+- [x] Add card parser with clear validation errors
+- [x] Add 5-7 card evaluator with category, kickers and wheel straight
+- [x] Add tests for every category, kicker comparisons, ties and fuzz check
+- [x] Commit
 
 ## M8 — Equity and pot odds API
 
