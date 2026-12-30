@@ -64,11 +64,11 @@ commit. Treat `SPEC.md` as the source of truth.
 
 ## M8 — Equity and pot odds API
 
-- [ ] Add Monte Carlo equity with validation and optional seed
-- [ ] Add pot-odds calculation
-- [ ] Add `POST /api/odds` with clean 400 errors
-- [ ] Add seeded range tests and API tests
-- [ ] Commit
+- [x] Add Monte Carlo equity with validation and optional seed
+- [x] Add pot-odds calculation
+- [x] Add `POST /api/odds` with clean 400 errors
+- [x] Add seeded range tests and API tests
+- [x] Commit
 
 ## M9 — Odds page and exports
 

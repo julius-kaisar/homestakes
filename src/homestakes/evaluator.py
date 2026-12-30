@@ -66,7 +66,11 @@ def evaluate(cards: Sequence[Card | str]) -> tuple[int, ...]:
     hand = parse_cards(cards)
     if not 5 <= len(hand) <= 7:
         raise ValueError("a hand needs 5 to 7 cards")
+    return score_cards(hand)
 
+
+def score_cards(hand: Sequence[Card]) -> tuple[int, ...]:
+    """Score 5 to 7 already-validated, distinct cards (fast path)."""
     ranks = [card.rank for card in hand]
     counts = Counter(ranks)
     # Groups ordered by count, then rank: the strongest groups come first.
