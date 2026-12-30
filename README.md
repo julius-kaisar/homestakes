@@ -2,7 +2,7 @@
 
 The book for poker night: a home poker ledger and Texas Hold'em odds calculator.
 
-> Status: early rebuild. Milestone 0 (project skeleton) is complete.
+> Status: early rebuild. Milestone 1 (database and players) is complete.
 
 ## Planned features
 

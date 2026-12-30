@@ -13,10 +13,10 @@ commit. Treat `SPEC.md` as the source of truth.
 
 ## M1 — Database and players
 
-- [ ] Add `db.py`, `schema.sql`, connection helper with foreign keys and WAL
-- [ ] Add player service: create, list, get, validation, duplicate handling
-- [ ] Add tests for players and database setup
-- [ ] Commit
+- [x] Add `db.py`, `schema.sql`, connection helper with foreign keys and WAL
+- [x] Add player service: create, list, get, validation, duplicate handling
+- [x] Add tests for players and database setup
+- [x] Commit
 
 ## M2 — Games and seating
 
