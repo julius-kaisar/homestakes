@@ -1,20 +1,22 @@
-/* Home Stakes - odds page: visual card picker and live /api/odds results. */
+/* Home Stakes - odds page: rank + suit card picker and live /api/odds results. */
 (function () {
   "use strict";
 
   var form = document.getElementById("odds-form");
   var resultPanel = document.getElementById("odds-result");
   var picker = document.getElementById("odds-picker");
-  var deckEl = document.getElementById("odds-deck");
   var hintEl = document.getElementById("odds-hint");
   var clearButton = document.getElementById("odds-clear");
   var holeInput = document.getElementById("odds-hole");
   var boardInput = document.getElementById("odds-board");
-  if (!form || !resultPanel || !picker || !deckEl) {
+  if (!form || !resultPanel || !picker) {
     return;
   }
 
   var SUITS = { s: "\u2660", h: "\u2665", d: "\u2666", c: "\u2663" };
+  var SUIT_NAMES = { s: "spades", h: "hearts", d: "diamonds", c: "clubs" };
+  var SUIT_ORDER = ["s", "h", "d", "c"];
+  var RANKS = ["A", "K", "Q", "J", "T", "9", "8", "7", "6", "5", "4", "3", "2"];
   var RANK_TOKENS = {
     2: "2",
     3: "3",
@@ -41,10 +43,12 @@
     "river card",
   ];
   var FULL_HINT = "All seven cards are placed. Tap a card in a slot to remove it.";
-  var EMPTY_HINT = "Tap two cards from the deck for your hand.";
+  var EMPTY_HINT = "Tap a rank and a suit for your hand.";
 
-  var state = { hole: [null, null], board: [] };
+  var state = { hole: [null, null], board: [], pickRank: null, pickSuit: null };
   var slotButtons = form.querySelectorAll(".slot[data-slot]");
+  var rankButtons = form.querySelectorAll(".pick-rank[data-rank]");
+  var suitButtons = form.querySelectorAll(".pick-suit[data-suit]");
   var timer = null;
   var requestSeq = 0;
 
@@ -111,7 +115,9 @@
       return EMPTY_HINT;
     }
     if (state.board.length === 1 || state.board.length === 2) {
-      return "A flop is three cards \u2014 " + (3 - state.board.length) + " more to go.";
+      return (
+        "A flop is three cards \u2014 " + (3 - state.board.length) + " more to go."
+      );
     }
     return null;
   }
@@ -154,6 +160,8 @@
     var holePlaced = 0;
     state.hole = [null, null];
     state.board = [];
+    state.pickRank = null;
+    state.pickSuit = null;
 
     splitTokens(holeInput ? holeInput.value : "").forEach(function (token) {
       var code = parseCardToken(token);
@@ -207,15 +215,36 @@
     });
   }
 
-  function renderDeck() {
+  function renderPicker() {
     var used = {};
     allCards().forEach(function (code) {
       used[code] = true;
     });
-    deckEl.querySelectorAll(".deck-card").forEach(function (button) {
-      var isUsed = Boolean(used[button.dataset.card]);
-      button.disabled = isUsed;
-      button.classList.toggle("used", isUsed);
+
+    rankButtons.forEach(function (button) {
+      var rank = button.dataset.rank;
+      var blocked = state.pickSuit
+        ? Boolean(used[rank + state.pickSuit])
+        : SUIT_ORDER.every(function (suit) {
+            return used[rank + suit];
+          });
+      var on = state.pickRank === rank;
+      button.disabled = blocked;
+      button.classList.toggle("on", on);
+      button.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+
+    suitButtons.forEach(function (button) {
+      var suit = button.dataset.suit;
+      var blocked = state.pickRank
+        ? Boolean(used[state.pickRank + suit])
+        : RANKS.every(function (rank) {
+            return used[rank + suit];
+          });
+      var on = state.pickSuit === suit;
+      button.disabled = blocked;
+      button.classList.toggle("on", on);
+      button.setAttribute("aria-pressed", on ? "true" : "false");
     });
   }
 
@@ -229,7 +258,11 @@
     }
     var holeCount = state.hole.filter(Boolean).length;
     var boardCount = state.board.length;
-    if (holeCount < 2) {
+    if (state.pickRank && !state.pickSuit) {
+      hintEl.textContent = "Now pick a suit for " + rankLabel(state.pickRank) + ".";
+    } else if (!state.pickRank && state.pickSuit) {
+      hintEl.textContent = "Now pick a rank for " + SUIT_NAMES[state.pickSuit] + ".";
+    } else if (holeCount < 2) {
       hintEl.textContent = EMPTY_HINT;
     } else if (boardCount === 0) {
       hintEl.textContent = "Preflop. Add a flop (three cards) when it is dealt.";
@@ -247,7 +280,7 @@
 
   function renderAll() {
     renderSlots();
-    renderDeck();
+    renderPicker();
     syncInputs();
     renderHint();
   }
@@ -460,6 +493,31 @@
     );
   }
 
+  /* --- Picking cards ----------------------------------------------------- */
+
+  function tryPlaceCard() {
+    if (!state.pickRank || !state.pickSuit) {
+      renderAll();
+      return;
+    }
+    var code = state.pickRank + state.pickSuit;
+    state.pickRank = null;
+    state.pickSuit = null;
+    var next = nextSlot();
+    if (!next) {
+      renderAll();
+      renderHint(FULL_HINT);
+      return;
+    }
+    if (next.zone === "hole") {
+      state.hole[next.index] = code;
+    } else {
+      state.board.push(code);
+    }
+    renderAll();
+    scheduleCompute();
+  }
+
   /* --- Events ------------------------------------------------------------ */
 
   slotButtons.forEach(function (button) {
@@ -482,30 +540,28 @@
     });
   });
 
-  deckEl.addEventListener("click", function (event) {
-    var button = event.target.closest(".deck-card");
-    if (!button || button.disabled) {
-      return;
-    }
-    var next = nextSlot();
-    if (!next) {
-      renderHint(FULL_HINT);
-      return;
-    }
-    var code = button.dataset.card;
-    if (next.zone === "hole") {
-      state.hole[next.index] = code;
-    } else {
-      state.board.push(code);
-    }
-    renderAll();
-    scheduleCompute();
+  rankButtons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      var rank = button.dataset.rank;
+      state.pickRank = state.pickRank === rank ? null : rank;
+      tryPlaceCard();
+    });
+  });
+
+  suitButtons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      var suit = button.dataset.suit;
+      state.pickSuit = state.pickSuit === suit ? null : suit;
+      tryPlaceCard();
+    });
   });
 
   if (clearButton) {
     clearButton.addEventListener("click", function () {
       state.hole = [null, null];
       state.board = [];
+      state.pickRank = null;
+      state.pickSuit = null;
       requestSeq += 1;
       if (timer) {
         clearTimeout(timer);

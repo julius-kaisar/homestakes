@@ -131,14 +131,20 @@ def test_odds_page_has_hidden_visual_picker_and_card_slots(client):
         assert f'data-slot="{index}"' in html
 
 
-def test_odds_page_renders_full_deck_of_cards(client):
+def test_odds_page_renders_compact_rank_and_suit_picker(client):
     html = client.get("/odds").text
 
-    assert html.count('class="deck-card ') == 52
-    for code in ("As", "Ks", "Qs", "Js", "Ts", "2s", "Ah", "Td", "2c"):
-        assert f'data-card="{code}"' in html
-    assert 'aria-label="Ace of spades"' in html
-    assert 'aria-label="Ten of hearts"' in html
+    assert html.count("pick-btn pick-rank") == 13
+    assert html.count("pick-btn pick-suit") == 4
+    assert "deck-card" not in html
+    for rank in ("A", "K", "Q", "J", "T", "9", "8", "7", "6", "5", "4", "3", "2"):
+        assert f'data-rank="{rank}"' in html
+    for suit in ("s", "h", "d", "c"):
+        assert f'data-suit="{suit}"' in html
+    assert 'aria-label="Ace"' in html
+    assert 'aria-label="Ten"' in html
+    assert ">10</button>" in html
+    assert 'aria-label="Hearts"' in html
     for glyph in ("♠", "♥", "♦", "♣"):
         assert glyph in html
 
@@ -147,7 +153,8 @@ def test_odds_picker_is_still_rendered_after_a_validation_error(client):
     response = post_odds_page(client, hole="As Kd", board="Qs Jh 2c", trials="oops")
 
     assert response.status_code == 400
-    assert response.text.count('class="deck-card ') == 52
+    assert response.text.count("pick-btn pick-rank") == 13
+    assert response.text.count("pick-btn pick-suit") == 4
     assert 'value="As Kd"' in response.text
     assert 'value="Qs Jh 2c"' in response.text
 
@@ -155,5 +162,13 @@ def test_odds_picker_is_still_rendered_after_a_validation_error(client):
 def test_odds_script_wires_the_visual_picker(client):
     script = client.get("/static/odds.js").text
 
-    for fragment in ("deck-card", "dataset.card", "data-slot", "js-picker", "/api/odds"):
+    for fragment in (
+        "pick-rank",
+        "pick-suit",
+        "dataset.rank",
+        "dataset.suit",
+        "data-slot",
+        "js-picker",
+        "/api/odds",
+    ):
         assert fragment in script

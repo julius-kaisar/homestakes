@@ -7,7 +7,7 @@ import sqlite3
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from homestakes.cards import Card, parse_card_text
+from homestakes.cards import parse_card_text
 from homestakes.deps import get_conn
 from homestakes.money import parse_money
 from homestakes.odds import pot_odds, required_equity, simulate_equity
@@ -433,55 +433,31 @@ ODDS_DEFAULTS = {
     "bet": "",
 }
 
-_RANK_TEXT = {
-    2: "2",
-    3: "3",
-    4: "4",
-    5: "5",
-    6: "6",
-    7: "7",
-    8: "8",
-    9: "9",
-    10: "10",
-    11: "J",
-    12: "Q",
-    13: "K",
-    14: "A",
-}
-_RANK_WORDS = {
-    2: "Two",
-    3: "Three",
-    4: "Four",
-    5: "Five",
-    6: "Six",
-    7: "Seven",
-    8: "Eight",
-    9: "Nine",
-    10: "Ten",
-    11: "Jack",
-    12: "Queen",
-    13: "King",
-    14: "Ace",
-}
-_SUIT_GLYPHS = {"s": "♠", "h": "♥", "d": "♦", "c": "♣"}
-_SUIT_WORDS = {"s": "spades", "h": "hearts", "d": "diamonds", "c": "clubs"}
+_PICKER_RANKS = [
+    {"code": "A", "text": "A", "label": "Ace"},
+    {"code": "K", "text": "K", "label": "King"},
+    {"code": "Q", "text": "Q", "label": "Queen"},
+    {"code": "J", "text": "J", "label": "Jack"},
+    {"code": "T", "text": "10", "label": "Ten"},
+    {"code": "9", "text": "9", "label": "Nine"},
+    {"code": "8", "text": "8", "label": "Eight"},
+    {"code": "7", "text": "7", "label": "Seven"},
+    {"code": "6", "text": "6", "label": "Six"},
+    {"code": "5", "text": "5", "label": "Five"},
+    {"code": "4", "text": "4", "label": "Four"},
+    {"code": "3", "text": "3", "label": "Three"},
+    {"code": "2", "text": "2", "label": "Two"},
+]
+_PICKER_SUITS = [
+    {"code": "s", "glyph": "♠", "label": "Spades", "tone": "black"},
+    {"code": "h", "glyph": "♥", "label": "Hearts", "tone": "red"},
+    {"code": "d", "glyph": "♦", "label": "Diamonds", "tone": "red"},
+    {"code": "c", "glyph": "♣", "label": "Clubs", "tone": "black"},
+]
 
 
-def _picker_deck() -> list[dict[str, str]]:
-    """Return the 52 cards for the odds page deck picker, one row per suit."""
-    deck: list[dict[str, str]] = []
-    for suit in "shdc":
-        for rank in range(14, 1, -1):
-            deck.append(
-                {
-                    "code": Card(rank, suit).code,
-                    "rank": _RANK_TEXT[rank],
-                    "suit": _SUIT_GLYPHS[suit],
-                    "tone": "red" if suit in "hd" else "black",
-                    "label": f"{_RANK_WORDS[rank]} of {_SUIT_WORDS[suit]}",
-                }
-            )
-    return deck
+def _picker_context() -> dict[str, object]:
+    return {"ranks": _PICKER_RANKS, "suits": _PICKER_SUITS}
 
 
 @router.get("/odds", response_class=HTMLResponse)
@@ -489,7 +465,7 @@ def odds_page(request: Request):
     return _render(
         request,
         "odds.html",
-        {"form": dict(ODDS_DEFAULTS), "result": None, "deck": _picker_deck()},
+        {"form": dict(ODDS_DEFAULTS), "result": None} | _picker_context(),
     )
 
 
@@ -517,8 +493,7 @@ def odds_submit(
         "form": form,
         "result": None,
         "pot_result": None,
-        "deck": _picker_deck(),
-    }
+    } | _picker_context()
     try:
         hole_cards = parse_card_text(hole)
         board_cards = parse_card_text(board)

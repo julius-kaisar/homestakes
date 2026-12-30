@@ -843,87 +843,101 @@ td .muted {
   line-height: 1;
 }
 
-.deck-head {
+.picker-panel {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.8rem 0.85rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.picker-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
 }
 
-.deck-scroll {
-  overflow-x: auto;
-  padding: 2px 2px 4px;
-  margin: -2px -2px -4px;
-}
-
-.deck {
+.rank-row {
   display: grid;
   grid-template-columns: repeat(13, minmax(0, 1fr));
-  gap: 0.22rem;
-  min-width: 416px;
+  gap: 0.28rem;
 }
 
-.deck-card {
-  display: flex;
-  flex-direction: column;
+.suit-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.pick-btn {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.05rem;
-  aspect-ratio: 5 / 7;
-  padding: 0.1rem 0;
-  border-radius: 5px;
-  border: 1px solid rgba(0, 0, 0, 0.4);
-  background: linear-gradient(180deg, #f7f1df, #e8dec6);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.28);
+  padding: 0.5rem 0.1rem;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: rgba(3, 14, 9, 0.62);
+  color: var(--text);
   font: inherit;
-  line-height: 1;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
   cursor: pointer;
   transition:
-    transform 0.1s ease,
-    box-shadow 0.12s ease,
-    border-color 0.12s ease;
+    background 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease,
+    transform 0.08s ease;
 }
 
-.deck-card.black {
-  color: #18231c;
+.pick-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(233, 196, 106, 0.55);
 }
 
-.deck-card.red {
-  color: #b3261e;
+.pick-btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
-.deck-card:not(:disabled):hover {
-  transform: translateY(-2px);
-  border-color: rgba(233, 196, 106, 0.9);
-  box-shadow: 0 5px 10px rgba(0, 0, 0, 0.4);
-}
-
-.deck-card:not(:disabled):active {
-  transform: translateY(0);
-}
-
-.deck-card:focus-visible {
-  outline: 2px solid rgba(233, 196, 106, 0.85);
+.pick-btn:focus-visible {
+  outline: 2px solid rgba(233, 196, 106, 0.8);
   outline-offset: 1px;
 }
 
-.deck-card:disabled {
+.pick-rank {
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-suit {
+  padding: 0.38rem 0.1rem;
+  font-size: 1.4rem;
+  font-weight: 400;
+}
+
+.pick-suit.black {
+  color: #e6efe8;
+}
+
+.pick-suit.red {
+  color: var(--red);
+}
+
+.pick-btn.on {
+  background: linear-gradient(180deg, #f0cf85, var(--gold));
+  border-color: transparent;
+  color: #1d1605;
+  box-shadow: 0 0 14px rgba(233, 196, 106, 0.25);
+}
+
+.pick-btn:disabled {
   border-style: dashed;
-  border-color: rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.02);
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.015);
+  color: rgba(157, 179, 164, 0.28);
   box-shadow: none;
-  color: transparent;
   cursor: default;
-}
-
-.deck-rank {
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.deck-suit {
-  font-size: 0.85rem;
 }
 
 .card-fields {
@@ -1048,6 +1062,10 @@ td .muted {
 
   .hero {
     gap: 1.1rem;
+  }
+
+  .rank-row {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 
   .hero-actions {

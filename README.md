@@ -49,12 +49,12 @@ exactly, and use at most `players - 1` transfers.
   (`1 / (1 + k)` for `k` tied opponents).
 - Pot-odds check: required equity is `bet / (pot + 2 × bet)`; a call is worth
   making when estimated equity is at least that number.
-- The `/odds` page has a visual card picker: tap cards from a 52-card deck into
-  your hand and the flop, turn and river slots. Used cards grey out, filled
-  slots can be tapped to remove a card, and the result updates automatically as
-  soon as the deal is valid (preflop, flop, turn or river). Without JavaScript
-  the page falls back to a server-rendered form where cards are typed as
-  `As Kd`.
+- The `/odds` page has a visual card picker: tap a rank and a suit (in either
+  order) to deal the next card into your hand, flop, turn or river slots. Cards
+  already on the table grey out, filled slots can be tapped to remove a card,
+  and the result updates automatically as soon as the deal is valid (preflop,
+  flop, turn or river). Without JavaScript the page falls back to a
+  server-rendered form where cards are typed as `As Kd`.
 
 ### Exports
 
@@ -92,9 +92,10 @@ Try the flow: add players on `/players`, start a game on `/games/new`, seat
 everyone, record buy-ins and cash-outs on the game page, then close the game
 once "The table balances." appears. The game page shows who pays whom.
 
-On `/odds`, tap two cards from the deck for your hand and the equity appears
-immediately; keep tapping to add a flop (three cards), then the turn and river.
-Tap any filled slot to take that card back, or "Clear cards" to start over.
+On `/odds`, tap a rank and a suit for each of your two hole cards and the
+equity appears immediately; keep picking to add a flop (three cards), then the
+turn and river. Tap any filled slot to take that card back, or "Clear cards" to
+start over.
 
 ## Configuration
 

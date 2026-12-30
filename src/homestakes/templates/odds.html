@@ -67,21 +67,23 @@
           </div>
         </div>
 
-        <div class="deck-head">
-          <span class="slot-label">Pick from the deck</span>
-          <button type="button" class="btn btn-small btn-ghost" id="odds-clear">Clear cards</button>
-        </div>
-        <div class="deck-scroll">
-          <div class="deck" id="odds-deck" role="group" aria-label="Deck of cards">
-            {% for card in deck %}
-            <button type="button" class="deck-card {{ card.tone }}" data-card="{{ card.code }}" aria-label="{{ card.label }}" title="{{ card.label }}">
-              <span class="deck-rank">{{ card.rank }}</span>
-              <span class="deck-suit" aria-hidden="true">{{ card.suit }}</span>
-            </button>
+        <div class="picker-panel">
+          <div class="picker-head">
+            <span class="slot-label">Pick a card</span>
+            <button type="button" class="btn btn-small btn-ghost" id="odds-clear">Clear cards</button>
+          </div>
+          <div class="rank-row" id="odds-ranks" role="group" aria-label="Card rank">
+            {% for rank in ranks %}
+            <button type="button" class="pick-btn pick-rank" data-rank="{{ rank.code }}" aria-label="{{ rank.label }}" aria-pressed="false">{{ rank.text }}</button>
             {% endfor %}
           </div>
+          <div class="suit-row" id="odds-suits" role="group" aria-label="Card suit">
+            {% for suit in suits %}
+            <button type="button" class="pick-btn pick-suit {{ suit.tone }}" data-suit="{{ suit.code }}" aria-label="{{ suit.label }}" aria-pressed="false">{{ suit.glyph }}</button>
+            {% endfor %}
+          </div>
+          <p class="hint muted" id="odds-hint" aria-live="polite">Tap a rank and a suit for your hand.</p>
         </div>
-        <p class="hint muted" id="odds-hint" aria-live="polite">Tap two cards for your hand.</p>
       </div>
 
       <div class="form-row">
