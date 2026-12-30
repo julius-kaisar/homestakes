@@ -85,8 +85,7 @@ commit. Treat `SPEC.md` as the source of truth.
 
 ## Stretch backlog
 
-- Visual card picker on the odds page (done in v1.1.0, compact rank + suit
-  picker in v1.1.1)
+- Visual card picker on the odds page (done)
 - Optional PIN gate for shared networks
 - PWA/offline install
 - Multi-currency support
