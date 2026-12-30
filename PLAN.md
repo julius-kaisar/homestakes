@@ -34,10 +34,10 @@ commit. Treat `SPEC.md` as the source of truth.
 
 ## M4 — Settlement
 
-- [ ] Add deterministic largest-first settlement algorithm
-- [ ] Handle unbalanced games and zero-net players
-- [ ] Add tests for 2-4 players, ties, and payment count guarantee
-- [ ] Commit
+- [x] Add deterministic largest-first settlement algorithm
+- [x] Handle unbalanced games and zero-net players
+- [x] Add tests for 2-4 players, ties, and payment count guarantee
+- [x] Commit
 
 ## M5 — Lifecycle and stats
 
