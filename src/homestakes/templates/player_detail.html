@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ player.name }} &middot; Home Stakes{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="/players">&larr; All players</a></p>
+    <h1>{{ player.name }}</h1>
+    {% if player.notes %}<p class="muted">{{ player.notes }}</p>{% endif %}
+  </div>
+  <div class="page-meta muted">On the books since {{ player.created_at[:10] }}</div>
+</div>
+
+<section class="stat-grid">
+  <div class="stat-card">
+    <span class="stat-label">Games played</span>
+    <span class="stat-value">{{ stats.games_played }}</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Net result</span>
+    <span class="stat-value {{ 'pos' if stats.net_cents > 0 else ('neg' if stats.net_cents < 0 else '') }}">{{ stats.net_cents|money }}</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Best night</span>
+    <span class="stat-value">{{ stats.best_game_cents|money }}</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Worst night</span>
+    <span class="stat-value">{{ stats.worst_game_cents|money }}</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Win rate</span>
+    <span class="stat-value">{{ stats.win_rate|percent }}</span>
+    <span class="stat-sub">{{ stats.wins }} winning {{ "night" if stats.wins == 1 else "nights" }}</span>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Closed games</h2>
+    <span class="muted small">Stats cover closed, non-voided games.</span>
+  </div>
+  {% if history %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Game</th>
+          <th>Date</th>
+          <th class="num">Net</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in history %}
+        <tr>
+          <td><a class="strong" href="/games/{{ row.game_id }}">{{ row.label }}</a></td>
+          <td>{{ row.started_at[:10] }}</td>
+          <td class="num {{ 'pos' if row.net_cents > 0 else ('neg' if row.net_cents < 0 else '') }}">{{ row.net_cents|money }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">No closed games with {{ player.name }} yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

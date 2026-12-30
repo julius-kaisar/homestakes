@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Players &middot; Home Stakes{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Roster</p>
+    <h1>Players</h1>
+  </div>
+</div>
+
+<div class="split">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Regulars</h2>
+      <span class="badge">{{ players|length }}</span>
+    </div>
+    {% if players %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Notes</th>
+            <th>Added</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for player in players %}
+          <tr>
+            <td><a class="strong" href="/players/{{ player.id }}">{{ player.name }}</a></td>
+            <td class="muted">{{ player.notes or "—" }}</td>
+            <td>{{ player.created_at[:10] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty">No players yet. Add the first regular.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Add a player</h2>
+    </div>
+    <form method="post" action="/players" class="form">
+      <label>
+        <span>Name</span>
+        <input type="text" name="name" value="{{ name }}" maxlength="80" required autofocus placeholder="e.g. Mia">
+      </label>
+      <label>
+        <span>Notes <em class="muted">(optional)</em></span>
+        <input type="text" name="notes" value="{{ notes }}" maxlength="200" placeholder="Friday regular, loves a rebuy">
+      </label>
+      <button class="btn btn-primary" type="submit">Add player</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

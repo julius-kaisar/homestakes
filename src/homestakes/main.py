@@ -1,35 +1,38 @@
 """FastAPI entry point for Home Stakes."""
 
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 
 from . import __version__
+from .db import connect, init_db
+from .web import router as web_router
+
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    conn = connect()
+    init_db(conn)
+    conn.close()
+    yield
+
 
 app = FastAPI(
     title="Home Stakes",
     description="A ledger and odds calculator for home poker games.",
     version=__version__,
+    lifespan=lifespan,
 )
 
-_PLACEHOLDER = """<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Home Stakes</title>
-  </head>
-  <body>
-    <h1>Home Stakes</h1>
-    <p>The ledger for home poker. The table is being set up.</p>
-    <p><a href="/docs">API docs</a> &middot; <a href="/health">Health</a></p>
-  </body>
-</html>
-"""
-
-
-@app.get("/", response_class=HTMLResponse)
-def index() -> str:
-    return _PLACEHOLDER
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+app.include_router(web_router)
 
 
 @app.get("/health")

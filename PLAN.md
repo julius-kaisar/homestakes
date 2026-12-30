@@ -49,11 +49,11 @@ commit. Treat `SPEC.md` as the source of truth.
 
 ## M6 — Server-rendered web UI
 
-- [ ] Add Jinja2 templates and static CSS with responsive felt theme
-- [ ] Dashboard, players, player detail, new game, game detail, stats
-- [ ] Wire forms and redirects with friendly validation errors
-- [ ] Add page tests
-- [ ] Commit
+- [x] Add Jinja2 templates and static CSS with responsive felt theme
+- [x] Dashboard, players, player detail, new game, game detail, stats
+- [x] Wire forms and redirects with friendly validation errors
+- [x] Add page tests
+- [x] Commit
 
 ## M7 — Cards and hand evaluator
 

@@ -6,6 +6,7 @@ import sqlite3
 from dataclasses import dataclass
 
 from homestakes.db import utcnow
+from homestakes.money import format_money, parse_money
 from homestakes.services.games import CLOSED, GameError, get_game
 
 BUY_IN = "buy_in"
@@ -13,15 +14,28 @@ CASH_OUT = "cash_out"
 ADJUSTMENT = "adjustment"
 KINDS = (BUY_IN, CASH_OUT, ADJUSTMENT)
 
+__all__ = [
+    "ADJUSTMENT",
+    "BUY_IN",
+    "CASH_OUT",
+    "KINDS",
+    "GameSummary",
+    "LedgerError",
+    "PlayerResult",
+    "adjustment",
+    "buy_in",
+    "cash_out",
+    "delete_txn",
+    "format_money",
+    "game_summary",
+    "game_transactions",
+    "parse_money",
+    "record",
+]
+
 
 class LedgerError(ValueError):
     """Raised when a ledger operation is invalid."""
-
-
-def format_money(cents: int) -> str:
-    """Format integer cents as a dollar amount."""
-    sign = "-" if cents < 0 else ""
-    return f"{sign}${abs(cents) / 100:,.2f}"
 
 
 @dataclass(frozen=True)
@@ -130,14 +144,17 @@ def adjustment(
     return record(conn, game_id, player_id, ADJUSTMENT, amount_cents, note)
 
 
-def delete_txn(conn: sqlite3.Connection, txn_id: int) -> None:
-    """Delete a transaction while its game is editable."""
+def delete_txn(conn: sqlite3.Connection, txn_id: int, game_id: int | None = None) -> None:
+    """Delete a transaction while its game is editable.
+
+    When ``game_id`` is given the transaction must belong to that game.
+    """
     row = conn.execute(
         """SELECT t.id, g.status, g.voided
              FROM txn t
              JOIN game g ON g.id = t.game_id
-            WHERE t.id = ?""",
-        (txn_id,),
+            WHERE t.id = ? AND (? IS NULL OR t.game_id = ?)""",
+        (txn_id, game_id, game_id),
     ).fetchone()
     if row is None:
         raise LedgerError(f"no transaction with id {txn_id}")

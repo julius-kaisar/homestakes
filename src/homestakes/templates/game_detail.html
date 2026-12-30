@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+{% block title %}{{ game.label }} &middot; Home Stakes{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="/">&larr; All games</a></p>
+    <h1>{{ game.label }}</h1>
+    <p class="muted">
+      {% if game.location %}{{ game.location }} &middot; {% endif %}
+      Started {{ game.started_at[:16]|replace("T", " ") }}
+      {% if game.ended_at %} &middot; Ended {{ game.ended_at[:16]|replace("T", " ") }}{% endif %}
+    </p>
+    <p class="muted small">
+      Blinds {{ game.small_blind_cents|money }} / {{ game.big_blind_cents|money }}
+      &middot; Default buy-in {{ game.default_buy_in_cents|money }}
+    </p>
+  </div>
+  <div class="badges">
+    <span class="badge {{ 'badge-live' if game.status == 'live' and not game.voided else 'badge-closed' }}">{{ game.status|capitalize }}</span>
+    {% if game.voided %}<span class="badge badge-void">Voided</span>{% endif %}
+  </div>
+</div>
+
+{% if game.voided %}
+<div class="alert alert-muted">
+  This game is voided{% if game.void_reason %}: {{ game.void_reason }}{% endif %}.
+  Restore it before editing, reopening or closing it. Stats ignore voided games.
+</div>
+{% elif game.status == 'closed' %}
+<div class="alert alert-info">
+  This game is closed and read-only. Reopen it to record more transactions.
+</div>
+{% endif %}
+
+<section class="stat-grid">
+  <div class="stat-card">
+    <span class="stat-label">Buy-ins</span>
+    <span class="stat-value">{{ summary.total_buy_in_cents|money }}</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Cash-outs</span>
+    <span class="stat-value">{{ summary.total_cash_out_cents|money }}</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Adjustments</span>
+    <span class="stat-value">{{ summary.total_adjustment_cents|money }}</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Discrepancy</span>
+    <span class="stat-value {{ 'pos' if summary.discrepancy_cents > 0 else ('neg' if summary.discrepancy_cents < 0 else '') }}">{{ summary.discrepancy_cents|money }}</span>
+  </div>
+</section>
+
+<div class="balance {{ 'balance-ok' if summary.balanced else 'balance-warn' }}">
+  <strong>{{ summary.balance_message }}</strong>
+  {% if summary.awaiting_cash_out %}
+  <span>Still to cash out: {{ summary.awaiting_cash_out|join(", ") }}</span>
+  {% endif %}
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Settlement</h2>
+    <span class="badge">who pays whom</span>
+  </div>
+  {% if not settlement.balanced %}
+  <p class="muted">Payments appear once the table balances.</p>
+  {% elif settlement.payments %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>From</th>
+          <th></th>
+          <th>To</th>
+          <th class="num">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for payment in settlement.payments %}
+        <tr>
+          <td>{{ payment.from_name }}</td>
+          <td class="muted">&rarr;</td>
+          <td>{{ payment.to_name }}</td>
+          <td class="num strong">{{ payment.amount_cents|money }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">No payments needed.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Players &amp; books</h2>
+    <span class="badge">{{ summary.results|length }} seated</span>
+  </div>
+  {% if summary.results %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="num">Seat</th>
+          <th>Player</th>
+          <th class="num">Buy-ins</th>
+          <th class="num">Cash-outs</th>
+          <th class="num">Adj.</th>
+          <th class="num">Net</th>
+          <th>Status</th>
+          {% if editable %}<th></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for result in summary.results %}
+        <tr>
+          <td class="num">{{ seat_numbers.get(result.player_id) if seat_numbers.get(result.player_id) is not none else "—" }}</td>
+          <td><a class="strong" href="/players/{{ result.player_id }}">{{ result.name }}</a></td>
+          <td class="num">{{ result.buy_in_cents|money }}</td>
+          <td class="num">{{ result.cash_out_cents|money }}</td>
+          <td class="num">{{ result.adjustment_cents|money }}</td>
+          <td class="num {{ 'pos' if result.net_cents > 0 else ('neg' if result.net_cents < 0 else '') }}">{{ result.net_cents|money }}</td>
+          <td>
+            {% if result.name in summary.awaiting_cash_out %}
+            <span class="badge badge-warn">awaiting cash-out</span>
+            {% else %}
+            <span class="badge badge-ok">cashed out</span>
+            {% endif %}
+          </td>
+          {% if editable %}
+          <td class="row-action">
+            {% if result.player_id not in players_with_txns %}
+            <form method="post" action="/games/{{ game.id }}/unseat" class="inline-form">
+              <input type="hidden" name="player_id" value="{{ result.player_id }}">
+              <button class="btn btn-small btn-ghost" type="submit">Remove</button>
+            </form>
+            {% endif %}
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">No players seated yet.</p>
+  {% endif %}
+</section>
+
+{% if editable %}
+<section class="panel">
+  <div class="panel-head">
+    <h2>Seat a player</h2>
+  </div>
+  {% if players %}
+  <form method="post" action="/games/{{ game.id }}/seat" class="form form-inline">
+    <label>
+      <span>Player</span>
+      <select name="player_id" required>
+        <option value="">Choose player&hellip;</option>
+        {% for player in players %}
+        <option value="{{ player.id }}">{{ player.name }}{% if player.id in seated_ids %} (seated){% endif %}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      <span>Seat <em class="muted">(optional)</em></span>
+      <input type="number" name="seat" min="1" step="1" placeholder="1">
+    </label>
+    <button class="btn btn-primary" type="submit">Seat player</button>
+  </form>
+  <p class="hint muted">Seating an already-seated player updates their seat number.</p>
+  {% else %}
+  <p class="empty">No players on the roster yet. <a href="/players">Add players first.</a></p>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Transactions</h2>
+    <span class="badge">{{ transactions|length }}</span>
+  </div>
+  {% if editable and seats %}
+  <form method="post" action="/games/{{ game.id }}/transactions" class="form form-inline">
+    <label>
+      <span>Player</span>
+      <select name="player_id" required>
+        {% for seat in seats %}
+        <option value="{{ seat.id }}">{{ seat.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      <span>Type</span>
+      <select name="kind" required>
+        <option value="buy_in">Buy-in</option>
+        <option value="cash_out">Cash-out</option>
+        <option value="adjustment">Adjustment</option>
+      </select>
+    </label>
+    <label>
+      <span>Amount <em class="muted">($)</em></span>
+      <input type="text" name="amount" inputmode="decimal" required placeholder="50">
+    </label>
+    <label class="grow">
+      <span>Note <em class="muted">(optional)</em></span>
+      <input type="text" name="note" maxlength="200" placeholder="Second bullet">
+    </label>
+    <button class="btn btn-primary" type="submit">Record</button>
+  </form>
+  <p class="hint muted">
+    Buy-ins and cash-outs are entered in dollars. A cash-out of 0 records a busted
+    player; negative adjustments correct earlier entries.
+  </p>
+  {% elif not editable %}
+  <p class="hint muted">Reopen or restore this game to add transactions.</p>
+  {% else %}
+  <p class="hint muted">Seat a player first, then record buy-ins and cash-outs.</p>
+  {% endif %}
+
+  {% if transactions %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Player</th>
+          <th>Type</th>
+          <th class="num">Amount</th>
+          <th>Note</th>
+          {% if editable %}<th></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for txn in transactions %}
+        <tr>
+          <td class="muted small">{{ txn.created_at[:16]|replace("T", " ") }}</td>
+          <td>{{ txn.player_name }}</td>
+          <td><span class="badge badge-{{ txn.kind }}">{{ kind_labels[txn.kind] }}</span></td>
+          <td class="num {{ 'neg' if txn.amount_cents < 0 else '' }}">{{ txn.amount_cents|money }}</td>
+          <td class="muted">{{ txn.note or "—" }}</td>
+          {% if editable %}
+          <td class="row-action">
+            <form method="post" action="/games/{{ game.id }}/transactions/{{ txn.id }}/delete" class="inline-form">
+              <button class="btn btn-small btn-ghost" type="submit">Delete</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">No transactions recorded.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Game controls</h2>
+  </div>
+  <div class="controls">
+    {% if not game.voided and game.status == 'live' %}
+    <form method="post" action="/games/{{ game.id }}/close" class="control-card">
+      <h3>Close game</h3>
+      <p class="muted">Locks the books and ends the night. Unbalanced games need a forced close.</p>
+      <label class="check">
+        <input type="checkbox" name="force" value="yes">
+        Close even if the table does not balance
+      </label>
+      <button class="btn" type="submit">Close game</button>
+    </form>
+    {% elif not game.voided and game.status == 'closed' %}
+    <form method="post" action="/games/{{ game.id }}/reopen" class="control-card">
+      <h3>Reopen game</h3>
+      <p class="muted">Put the game back in play and make the books editable again.</p>
+      <button class="btn" type="submit">Reopen game</button>
+    </form>
+    {% endif %}
+
+    {% if game.voided %}
+    <form method="post" action="/games/{{ game.id }}/restore" class="control-card">
+      <h3>Restore game</h3>
+      <p class="muted">Undo the void. The game keeps its previous status.</p>
+      <button class="btn" type="submit">Restore game</button>
+    </form>
+    {% else %}
+    <form method="post" action="/games/{{ game.id }}/void" class="control-card">
+      <h3>Void game</h3>
+      <p class="muted">Keeps every row, blocks edits, and drops the game from stats.</p>
+      <label>
+        <span>Reason <em class="muted">(optional)</em></span>
+        <input type="text" name="reason" maxlength="200" placeholder="Entered twice by mistake">
+      </label>
+      <button class="btn btn-warn" type="submit">Void game</button>
+    </form>
+    {% endif %}
+
+    <form method="post" action="/games/{{ game.id }}/delete" class="control-card danger" onsubmit="return confirm('Delete this game permanently? This cannot be undone.');">
+      <h3>Delete game</h3>
+      <p class="muted">Permanently removes the game, its seats and its transactions.</p>
+      <button class="btn btn-danger" type="submit">Delete permanently</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

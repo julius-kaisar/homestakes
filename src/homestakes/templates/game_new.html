@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}New game &middot; Home Stakes{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><a href="/">&larr; All games</a></p>
+    <h1>Start a game</h1>
+    <p class="muted">Set the stakes now; you can seat players and record buy-ins next.</p>
+  </div>
+</div>
+
+<section class="panel panel-narrow">
+  <form method="post" action="/games" class="form">
+    <label>
+      <span>Label</span>
+      <input type="text" name="label" value="{{ form.label }}" maxlength="120" required autofocus placeholder="Friday night">
+    </label>
+    <label>
+      <span>Location <em class="muted">(optional)</em></span>
+      <input type="text" name="location" value="{{ form.location }}" maxlength="120" placeholder="Kitchen table">
+    </label>
+    <div class="form-row">
+      <label>
+        <span>Small blind <em class="muted">($)</em></span>
+        <input type="text" name="small_blind" value="{{ form.small_blind }}" inputmode="decimal" placeholder="0.25">
+      </label>
+      <label>
+        <span>Big blind <em class="muted">($)</em></span>
+        <input type="text" name="big_blind" value="{{ form.big_blind }}" inputmode="decimal" placeholder="0.50">
+      </label>
+      <label>
+        <span>Default buy-in <em class="muted">($)</em></span>
+        <input type="text" name="default_buy_in" value="{{ form.default_buy_in }}" inputmode="decimal" placeholder="50">
+      </label>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">Create game</button>
+      <a class="btn btn-ghost" href="/">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

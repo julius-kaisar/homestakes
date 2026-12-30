@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Games &middot; Home Stakes{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">The book for poker night</p>
+    <h1>Poker night, squared up.</h1>
+    <p class="muted">
+      Track seats, buy-ins, rebuys and cash-outs. Know who owes whom before the
+      chips are packed away.
+    </p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="/games/new">New game</a>
+    <a class="btn" href="/players">Players</a>
+    <a class="btn" href="/odds">Odds calculator</a>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Live games</h2>
+    <span class="badge badge-live">{{ live|length }} live</span>
+  </div>
+  {% if live %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Game</th>
+          <th>Started</th>
+          <th class="num">Players</th>
+          <th class="num">On the table</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for game in live %}
+        <tr>
+          <td>
+            <a class="strong" href="/games/{{ game.id }}">{{ game.label }}</a>
+            {% if game.location %}<span class="muted"> &middot; {{ game.location }}</span>{% endif %}
+          </td>
+          <td>{{ game.started_at[:16]|replace("T", " ") }}</td>
+          <td class="num">{{ game.player_count }}</td>
+          <td class="num">{{ game.pot_cents|money }}</td>
+          <td class="row-action"><a class="btn btn-small" href="/games/{{ game.id }}">Open</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">No game in progress. <a href="/games/new">Start one.</a></p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Recent closed games</h2>
+  </div>
+  {% if closed %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Game</th>
+          <th>Closed</th>
+          <th class="num">Players</th>
+          <th class="num">Buy-ins</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for game in closed %}
+        <tr>
+          <td>
+            <a class="strong" href="/games/{{ game.id }}">{{ game.label }}</a>
+            {% if game.location %}<span class="muted"> &middot; {{ game.location }}</span>{% endif %}
+          </td>
+          <td>{{ (game.ended_at or game.started_at)[:16]|replace("T", " ") }}</td>
+          <td class="num">{{ game.player_count }}</td>
+          <td class="num">{{ game.pot_cents|money }}</td>
+          <td class="row-action"><a class="btn btn-small" href="/games/{{ game.id }}">Open</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">No closed games yet.</p>
+  {% endif %}
+</section>
+
+{% if voided %}
+<section class="panel panel-muted">
+  <div class="panel-head">
+    <h2>Voided games</h2>
+    <span class="badge badge-void">excluded from stats</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Game</th>
+          <th>Reason</th>
+          <th>Started</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for game in voided %}
+        <tr>
+          <td><a class="strong" href="/games/{{ game.id }}">{{ game.label }}</a></td>
+          <td>{{ game.void_reason or "—" }}</td>
+          <td>{{ game.started_at[:16]|replace("T", " ") }}</td>
+          <td class="row-action"><a class="btn btn-small" href="/games/{{ game.id }}">Open</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

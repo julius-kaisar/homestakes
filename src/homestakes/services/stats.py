@@ -76,3 +76,44 @@ def player_stats(conn: sqlite3.Connection, player_id: int) -> PlayerStats:
     player = get_player(conn, player_id)
     nets = _game_nets(conn).get(player_id, [])
     return _stats_for(player, nets)
+
+
+@dataclass(frozen=True)
+class GameHistoryRow:
+    game_id: int
+    label: str
+    started_at: str
+    net_cents: int
+
+
+def player_game_history(conn: sqlite3.Connection, player_id: int) -> list[GameHistoryRow]:
+    """Return a player's results in closed, non-voided games, newest first."""
+    get_player(conn, player_id)
+    rows = conn.execute(
+        """SELECT g.id AS game_id,
+                  g.label AS label,
+                  g.started_at AS started_at,
+                  SUM(
+                      CASE t.kind
+                          WHEN 'buy_in' THEN -t.amount_cents
+                          WHEN 'cash_out' THEN t.amount_cents
+                          WHEN 'adjustment' THEN t.amount_cents
+                          ELSE 0
+                      END
+                  ) AS net_cents
+             FROM txn t
+             JOIN game g ON g.id = t.game_id
+            WHERE t.player_id = ? AND g.status = 'closed' AND g.voided = 0
+         GROUP BY g.id, g.label, g.started_at
+         ORDER BY g.started_at DESC, g.id DESC""",
+        (player_id,),
+    ).fetchall()
+    return [
+        GameHistoryRow(
+            game_id=row["game_id"],
+            label=row["label"],
+            started_at=row["started_at"],
+            net_cents=row["net_cents"],
+        )
+        for row in rows
+    ]

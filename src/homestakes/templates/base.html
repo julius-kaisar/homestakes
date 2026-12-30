@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Home Stakes{% endblock %}</title>
+    <link rel="stylesheet" href="/static/style.css">
+    {% block head %}{% endblock %}
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <a class="brand" href="/">Home <span>Stakes</span></a>
+        <nav class="nav" aria-label="Main">
+          <a href="/">Games</a>
+          <a href="/players">Players</a>
+          <a href="/stats">Stats</a>
+          <a href="/odds">Odds</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap main">
+      {% if error %}
+      <div class="alert alert-error" role="alert">{{ error }}</div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="wrap footer">
+      <span>Home Stakes &middot; The book for poker night</span>
+      <span>
+        <a href="/export/games.csv">Export CSV</a> &middot;
+        <a href="/export/backup.json">Backup JSON</a>
+      </span>
+    </footer>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>
