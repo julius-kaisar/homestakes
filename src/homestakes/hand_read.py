@@ -192,7 +192,7 @@ def _draws(
         if len(completing) == 2:
             draws.append(Draw("Open-ended straight draw", 8, _rank_needs(completing)))
         elif len(completing) == 1:
-            draws.append(Draw("Inside straight draw", 4, _rank_needs(completing)))
+            draws.append(Draw("Gutshot straight draw", 4, _rank_needs(completing)))
         elif len(completing) > 2:
             draws.append(
                 Draw("Straight draw", 4 * len(completing), _rank_needs(completing))

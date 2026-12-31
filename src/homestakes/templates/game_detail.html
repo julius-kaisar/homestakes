@@ -166,7 +166,7 @@
       </select>
     </label>
     <label>
-      <span>Seat <em class="muted">(optional)</em></span>
+      <span>Seat</span>
       <input type="number" name="seat" min="1" step="1" placeholder="1">
     </label>
     <button class="btn btn-primary" type="submit">Seat player</button>
@@ -206,14 +206,14 @@
       <input type="text" name="amount" inputmode="decimal" required placeholder="50">
     </label>
     <label class="grow">
-      <span>Note <em class="muted">(optional)</em></span>
+      <span>Note</span>
       <input type="text" name="note" maxlength="200" placeholder="Second bullet">
     </label>
     <button class="btn btn-primary" type="submit">Record</button>
   </form>
   <p class="hint muted">
     Buy-ins and cash-outs are entered in dollars. A cash-out of 0 records a busted
-    player; negative adjustments correct earlier entries.
+    player; adjustments (positive or negative) correct earlier entries.
   </p>
   {% elif not editable %}
   <p class="hint muted">Reopen or restore this game to add transactions.</p>
@@ -293,7 +293,7 @@
       <h3>Void game</h3>
       <p class="muted">Keeps every row, blocks edits, and drops the game from stats.</p>
       <label>
-        <span>Reason <em class="muted">(optional)</em></span>
+        <span>Reason</span>
         <input type="text" name="reason" maxlength="200" placeholder="Entered twice by mistake">
       </label>
       <button class="btn btn-warn" type="submit">Void game</button>

@@ -36,11 +36,11 @@ def add_player(conn, game_id, name):
 
 
 def balance(conn, game_id):
-    hao = add_player(conn, game_id, "Hao")
+    alex = add_player(conn, game_id, "Alex")
     mia = add_player(conn, game_id, "Mia")
-    buy_in(conn, game_id, hao, 5000)
+    buy_in(conn, game_id, alex, 5000)
     buy_in(conn, game_id, mia, 5000)
-    cash_out(conn, game_id, hao, 7000)
+    cash_out(conn, game_id, alex, 7000)
     cash_out(conn, game_id, mia, 3000)
 
 
@@ -55,9 +55,9 @@ def test_close_a_balanced_game(conn, game_id):
 
 
 def test_close_unbalanced_game_is_refused_unless_forced(conn, game_id):
-    hao = add_player(conn, game_id, "Hao")
-    buy_in(conn, game_id, hao, 5000)
-    cash_out(conn, game_id, hao, 4000)
+    alex = add_player(conn, game_id, "Alex")
+    buy_in(conn, game_id, alex, 5000)
+    cash_out(conn, game_id, alex, 4000)
 
     with pytest.raises(GameError, match="short"):
         close_game(conn, game_id)
@@ -95,8 +95,8 @@ def test_voided_game_cannot_be_closed_or_reopened(conn, game_id):
 
 
 def test_void_keeps_rows_and_blocks_edits(conn, game_id):
-    hao = add_player(conn, game_id, "Hao")
-    txn_id = buy_in(conn, game_id, hao, 5000)
+    alex = add_player(conn, game_id, "Alex")
+    txn_id = buy_in(conn, game_id, alex, 5000)
 
     void_game(conn, game_id, "  duplicate night  ")
 
@@ -107,11 +107,11 @@ def test_void_keeps_rows_and_blocks_edits(conn, game_id):
     assert conn.execute("SELECT COUNT(*) FROM txn").fetchone()[0] == 1
 
     with pytest.raises(LedgerError, match="voided"):
-        buy_in(conn, game_id, hao, 5000)
+        buy_in(conn, game_id, alex, 5000)
     with pytest.raises(LedgerError, match="voided"):
-        cash_out(conn, game_id, hao, 5000)
+        cash_out(conn, game_id, alex, 5000)
     with pytest.raises(GameError, match="voided"):
-        seat_player(conn, game_id, hao)
+        seat_player(conn, game_id, alex)
     with pytest.raises(LedgerError, match="voided"):
         delete_txn(conn, txn_id)
 
@@ -128,13 +128,13 @@ def test_restore_makes_game_editable_again(conn, game_id):
     assert game["voided"] == 0
     assert game["void_reason"] == ""
     assert game["status"] == "live"
-    hao = next(row["id"] for row in list_seats(conn, game_id) if row["name"] == "Hao")
-    buy_in(conn, game_id, hao, 1000)
+    alex = next(row["id"] for row in list_seats(conn, game_id) if row["name"] == "Alex")
+    buy_in(conn, game_id, alex, 1000)
 
 
 def test_delete_game_removes_seats_and_transactions(conn, game_id):
-    hao = add_player(conn, game_id, "Hao")
-    buy_in(conn, game_id, hao, 5000)
+    alex = add_player(conn, game_id, "Alex")
+    buy_in(conn, game_id, alex, 5000)
 
     delete_game(conn, game_id)
 
@@ -163,8 +163,8 @@ def test_closed_game_is_read_only(conn, game_id):
     summary = game_summary(conn, game_id)
 
     assert summary.balanced
-    hao = summary.results[0].player_id
+    alex = summary.results[0].player_id
     with pytest.raises(LedgerError, match="closed"):
-        buy_in(conn, game_id, hao, 1000)
+        buy_in(conn, game_id, alex, 1000)
     with pytest.raises(GameError, match="closed"):
-        seat_player(conn, game_id, hao)
+        seat_player(conn, game_id, alex)

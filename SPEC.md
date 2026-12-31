@@ -1,7 +1,7 @@
 # Home Stakes — Product Specification
 
-This document is the source of truth for the rebuild. Implement from this spec;
-do not copy code, tests or schema from any other project.
+This document is the source of truth for the product: the domain model, API
+and page behaviour the app implements.
 
 ## 1. Purpose
 
@@ -187,8 +187,9 @@ one transaction:
 
 ### Pot odds
 
-- Inputs: `pot_before_bet_cents > 0` and `bet_to_call_cents > 0`.
-- Required equity: `bet / (pot + 2 * bet)`.
+- Inputs: `pot_cents > 0` (the pot once the opponent's bet is in) and
+  `call_cents > 0` (the extra chips needed to call).
+- Required equity: `call / (pot + call)`.
 - Worth calling when estimated equity is greater than or equal to required
   equity.
 
@@ -198,8 +199,9 @@ one transaction:
   preflop, e.g. `Ace-King suited`, `Pocket aces`).
 - On the flop and turn, list draws the hero is waiting on with clean outs,
   what card completes them and how many outs: flush draw (9, "another heart"),
-  open-ended straight draw (8, the two completing ranks), inside straight draw
-  (4, the single completing rank).
+  open-ended straight draw (8, the two completing ranks), gutshot straight draw
+  (4, the single completing rank), or another straight draw (4 per completing
+  rank).
 - Board-only draws that do not need a hole card are not hero draws. No draws
   are listed preflop or on the river.
 
@@ -213,13 +215,12 @@ one transaction:
   "board": [],
   "opponents": 1,
   "trials": 20000,
-  "pot_before_bet_cents": 100,
-  "bet_to_call_cents": 50
+  "pot_cents": 150,
+  "call_cents": 50
 }
 ```
 
-`pot_before_bet_cents` and `bet_to_call_cents` are optional and must be supplied
-together. The response includes the equity fields and a `hand` object with the
+`pot_cents` and `call_cents` are optional and must be supplied together. The response includes the equity fields and a `hand` object with the
 made hand (`made`) and any draws (`draws`, each with `name`, `outs` and the
 card needed, `needs`). When
 pot odds were requested it also includes a `pot_odds` object with
@@ -234,7 +235,7 @@ Server-rendered Jinja2 pages with a small amount of vanilla JavaScript on the
 odds page.
 
 - `/` dashboard: live games first, then recent closed games; links to players,
-  stats and odds.
+  stats, odds and guide.
 - `/players`: list players and create one.
 - `/players/{id}`: player details and stats.
 - `/games/new`: create a game.
@@ -242,6 +243,8 @@ odds page.
   and lifecycle actions (close, reopen, void, restore, delete).
 - `/stats`: player stats table.
 - `/odds`: odds form, hand readout and results.
+- `/guide`: hand rankings, how to use the odds calculator and how pot odds
+  work, in collapsible sections.
 - `/export/games.csv` and `/export/backup.json`.
 - `/health`: JSON status.
 
@@ -259,7 +262,7 @@ uses a dark felt-inspired theme.
 
 ## 10. Engineering conventions
 
-- Python 3.15, FastAPI, Jinja2, stdlib `sqlite3`, `uv`, `pytest`, `httpx`,
+- Python 3.15, FastAPI, Jinja2, stdlib `sqlite3`, `uv`, `pytest`, `httpx2`,
   `ruff`, `pre-commit`, GitHub Actions.
 - Type hints on public functions; small focused modules.
 - Tests are written alongside each feature and use a temporary database.

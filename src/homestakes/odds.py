@@ -36,8 +36,8 @@ class EquityResult:
 
 @dataclass(frozen=True)
 class PotOddsResult:
-    pot_before_bet_cents: int
-    bet_to_call_cents: int
+    pot_cents: int
+    call_cents: int
     required_equity: float
     worth_calling: bool
 
@@ -116,28 +116,28 @@ def simulate_equity(
     )
 
 
-def required_equity(pot_before_bet_cents: int, bet_to_call_cents: int) -> float:
-    """Return the equity needed to profitably call a bet."""
-    if pot_before_bet_cents <= 0:
-        raise OddsError("the pot before the bet must be more than zero")
-    if bet_to_call_cents <= 0:
-        raise OddsError("the bet to call must be more than zero")
-    return bet_to_call_cents / (pot_before_bet_cents + 2 * bet_to_call_cents)
+def required_equity(pot_cents: int, call_cents: int) -> float:
+    """Return the equity needed to call when the pot already includes the bet."""
+    if pot_cents <= 0:
+        raise OddsError("the pot must be more than zero")
+    if call_cents <= 0:
+        raise OddsError("the amount to call must be more than zero")
+    return call_cents / (pot_cents + call_cents)
 
 
 def pot_odds(
-    pot_before_bet_cents: int,
-    bet_to_call_cents: int,
+    pot_cents: int,
+    call_cents: int,
     estimated_equity: float,
 ) -> PotOddsResult:
     """Compare estimated equity with the price of a call."""
-    required = required_equity(pot_before_bet_cents, bet_to_call_cents)
+    required = required_equity(pot_cents, call_cents)
     if not 0.0 <= estimated_equity <= 1.0:
         raise OddsError("estimated equity must be between 0 and 1")
 
     return PotOddsResult(
-        pot_before_bet_cents=pot_before_bet_cents,
-        bet_to_call_cents=bet_to_call_cents,
+        pot_cents=pot_cents,
+        call_cents=call_cents,
         required_equity=required,
         worth_calling=estimated_equity >= required,
     )

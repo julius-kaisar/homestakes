@@ -415,10 +415,10 @@
             " vs required " +
             pct(data.pot_odds.required_equity) +
             ". Calling " +
-            money(data.pot_odds.bet_to_call_cents) +
+            money(data.pot_odds.call_cents) +
             " into a " +
-            money(data.pot_odds.pot_before_bet_cents) +
-            " pot (before the bet) " +
+            money(data.pot_odds.pot_cents) +
+            " pot " +
             (good ? "makes money" : "loses money") +
             " in the long run.",
         ),
@@ -459,22 +459,24 @@
     }
 
     var potText = fieldValue("pot").trim();
-    var betText = fieldValue("bet").trim();
-    if (potText !== "" || betText !== "") {
-      if (potText === "" || betText === "") {
-        throw new Error("Enter both the pot and the bet to check pot odds.");
+    var callText = fieldValue("call").trim();
+    if (potText !== "" || callText !== "") {
+      if (potText === "" || callText === "") {
+        throw new Error(
+          "Enter both the pot and the amount to call to check pot odds.",
+        );
       }
-      payload.pot_before_bet_cents = Math.round(
+      payload.pot_cents = Math.round(
         Number(potText.replace(/[$,]/g, "")) * 100,
       );
-      payload.bet_to_call_cents = Math.round(
-        Number(betText.replace(/[$,]/g, "")) * 100,
+      payload.call_cents = Math.round(
+        Number(callText.replace(/[$,]/g, "")) * 100,
       );
       if (
-        !Number.isFinite(payload.pot_before_bet_cents) ||
-        !Number.isFinite(payload.bet_to_call_cents)
+        !Number.isFinite(payload.pot_cents) ||
+        !Number.isFinite(payload.call_cents)
       ) {
-        throw new Error("Enter the pot and bet as dollar amounts.");
+        throw new Error("Enter the pot and amount to call as dollar amounts.");
       }
     }
     return payload;
@@ -626,7 +628,7 @@
     });
   }
 
-  ["opponents", "trials", "seed", "pot", "bet"].forEach(function (name) {
+  ["opponents", "trials", "seed", "pot", "call"].forEach(function (name) {
     var input = form.elements[name];
     if (!input) {
       return;

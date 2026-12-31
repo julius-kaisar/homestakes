@@ -56,17 +56,17 @@ def test_reads_open_ended_straight_draw():
     assert hand.draws == (Draw("Open-ended straight draw", 8, "an 8 or a K"),)
 
 
-def test_reads_inside_straight_draw():
+def test_reads_gutshot_straight_draw():
     hand = read_hand(["6c", "9d"], ["5s", "7h", "Kc"])
 
     assert hand.made == "King high"
-    assert hand.draws == (Draw("Inside straight draw", 4, "an 8"),)
+    assert hand.draws == (Draw("Gutshot straight draw", 4, "an 8"),)
 
 
 def test_draw_text_spells_out_what_is_needed():
-    draw = Draw("Inside straight draw", 4, "an 8")
+    draw = Draw("Gutshot straight draw", 4, "an 8")
 
-    assert draw.text == "Inside straight draw \u2014 needs an 8 (4 outs)"
+    assert draw.text == "Gutshot straight draw \u2014 needs an 8 (4 outs)"
 
 
 def test_draw_needs_multiple_ranks_in_order():

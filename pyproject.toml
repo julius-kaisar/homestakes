@@ -5,7 +5,7 @@ description = "Home poker ledger and odds calculator"
 readme = "README.md"
 requires-python = ">=3.15"
 license = "MIT"
-authors = [{ name = "Hao Phan" }]
+authors = [{ name = "Home Stakes contributors" }]
 dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",

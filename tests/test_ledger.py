@@ -27,15 +27,15 @@ def seat(conn, game_id, name, seat_number=None):
 
 
 def test_buy_in_rebuy_and_cash_out_summary(conn, game_id):
-    hao = seat(conn, game_id, "Hao", 1)
-    buy_in(conn, game_id, hao, 5000)
-    buy_in(conn, game_id, hao, 5000)
-    cash_out(conn, game_id, hao, 12500)
+    alex = seat(conn, game_id, "Alex", 1)
+    buy_in(conn, game_id, alex, 5000)
+    buy_in(conn, game_id, alex, 5000)
+    cash_out(conn, game_id, alex, 12500)
 
     summary = game_summary(conn, game_id)
     result = summary.results[0]
 
-    assert result.player_id == hao
+    assert result.player_id == alex
     assert result.buy_in_cents == 10000
     assert result.cash_out_cents == 12500
     assert result.adjustment_cents == 0
@@ -49,11 +49,11 @@ def test_buy_in_rebuy_and_cash_out_summary(conn, game_id):
 
 
 def test_balanced_books(conn, game_id):
-    hao = seat(conn, game_id, "Hao")
+    alex = seat(conn, game_id, "Alex")
     mia = seat(conn, game_id, "Mia")
-    buy_in(conn, game_id, hao, 10000)
+    buy_in(conn, game_id, alex, 10000)
     buy_in(conn, game_id, mia, 10000)
-    cash_out(conn, game_id, hao, 15000)
+    cash_out(conn, game_id, alex, 15000)
     cash_out(conn, game_id, mia, 5000)
 
     summary = game_summary(conn, game_id)
@@ -62,15 +62,15 @@ def test_balanced_books(conn, game_id):
     assert summary.discrepancy_cents == 0
     assert summary.balance_message == "The table balances."
     assert {row.name: row.net_cents for row in summary.results} == {
-        "Hao": 5000,
+        "Alex": 5000,
         "Mia": -5000,
     }
 
 
 def test_short_table_is_reported(conn, game_id):
-    hao = seat(conn, game_id, "Hao")
-    buy_in(conn, game_id, hao, 10000)
-    cash_out(conn, game_id, hao, 8500)
+    alex = seat(conn, game_id, "Alex")
+    buy_in(conn, game_id, alex, 10000)
+    cash_out(conn, game_id, alex, 8500)
 
     summary = game_summary(conn, game_id)
 
@@ -81,9 +81,9 @@ def test_short_table_is_reported(conn, game_id):
 
 
 def test_a_busted_player_can_cash_out_zero(conn, game_id):
-    hao = seat(conn, game_id, "Hao")
-    buy_in(conn, game_id, hao, 5000)
-    cash_out(conn, game_id, hao, 0)
+    alex = seat(conn, game_id, "Alex")
+    buy_in(conn, game_id, alex, 5000)
+    cash_out(conn, game_id, alex, 0)
 
     summary = game_summary(conn, game_id)
 
@@ -92,13 +92,13 @@ def test_a_busted_player_can_cash_out_zero(conn, game_id):
 
 
 def test_adjustments_change_net_and_balance(conn, game_id):
-    hao = seat(conn, game_id, "Hao")
+    alex = seat(conn, game_id, "Alex")
     mia = seat(conn, game_id, "Mia")
-    buy_in(conn, game_id, hao, 5000)
+    buy_in(conn, game_id, alex, 5000)
     buy_in(conn, game_id, mia, 5000)
-    cash_out(conn, game_id, hao, 5000)
+    cash_out(conn, game_id, alex, 5000)
     cash_out(conn, game_id, mia, 5000)
-    adjustment(conn, game_id, hao, -500)
+    adjustment(conn, game_id, alex, -500)
     adjustment(conn, game_id, mia, 500)
 
     summary = game_summary(conn, game_id)
@@ -106,22 +106,22 @@ def test_adjustments_change_net_and_balance(conn, game_id):
     assert summary.balanced
     assert summary.total_adjustment_cents == 0
     assert {row.name: row.net_cents for row in summary.results} == {
-        "Hao": -500,
+        "Alex": -500,
         "Mia": 500,
     }
 
 
 def test_amounts_must_make_sense(conn, game_id):
-    hao = seat(conn, game_id, "Hao")
+    alex = seat(conn, game_id, "Alex")
 
     with pytest.raises(LedgerError, match="more than zero"):
-        buy_in(conn, game_id, hao, 0)
+        buy_in(conn, game_id, alex, 0)
     with pytest.raises(LedgerError, match="cannot be negative"):
-        cash_out(conn, game_id, hao, -1)
+        cash_out(conn, game_id, alex, -1)
     with pytest.raises(LedgerError, match="cannot be zero"):
-        adjustment(conn, game_id, hao, 0)
+        adjustment(conn, game_id, alex, 0)
     with pytest.raises(LedgerError, match="not one of"):
-        record(conn, game_id, hao, "tip", 100)
+        record(conn, game_id, alex, "tip", 100)
 
 
 def test_transactions_require_a_seated_player(conn, game_id):
@@ -132,27 +132,27 @@ def test_transactions_require_a_seated_player(conn, game_id):
 
 
 def test_transactions_require_an_editable_game(conn, game_id):
-    hao = seat(conn, game_id, "Hao")
+    alex = seat(conn, game_id, "Alex")
 
     with pytest.raises(LedgerError, match="no game with id 99"):
-        buy_in(conn, 99, hao, 5000)
+        buy_in(conn, 99, alex, 5000)
 
     with conn:
         conn.execute("UPDATE game SET status = 'closed' WHERE id = ?", (game_id,))
     with pytest.raises(LedgerError, match="closed"):
-        buy_in(conn, game_id, hao, 5000)
+        buy_in(conn, game_id, alex, 5000)
 
     with conn:
         conn.execute(
             "UPDATE game SET status = 'live', voided = 1 WHERE id = ?", (game_id,)
         )
     with pytest.raises(LedgerError, match="voided"):
-        buy_in(conn, game_id, hao, 5000)
+        buy_in(conn, game_id, alex, 5000)
 
 
 def test_note_is_trimmed(conn, game_id):
-    hao = seat(conn, game_id, "Hao")
-    txn_id = buy_in(conn, game_id, hao, 5000, note="  second bullet  ")
+    alex = seat(conn, game_id, "Alex")
+    txn_id = buy_in(conn, game_id, alex, 5000, note="  second bullet  ")
 
     txn = conn.execute("SELECT * FROM txn WHERE id = ?", (txn_id,)).fetchone()
 
@@ -160,8 +160,8 @@ def test_note_is_trimmed(conn, game_id):
 
 
 def test_delete_transaction(conn, game_id):
-    hao = seat(conn, game_id, "Hao")
-    txn_id = buy_in(conn, game_id, hao, 5000)
+    alex = seat(conn, game_id, "Alex")
+    txn_id = buy_in(conn, game_id, alex, 5000)
 
     delete_txn(conn, txn_id)
 
@@ -171,8 +171,8 @@ def test_delete_transaction(conn, game_id):
 
 
 def test_delete_transaction_blocked_in_closed_or_voided_game(conn, game_id):
-    hao = seat(conn, game_id, "Hao")
-    txn_id = buy_in(conn, game_id, hao, 5000)
+    alex = seat(conn, game_id, "Alex")
+    txn_id = buy_in(conn, game_id, alex, 5000)
     with conn:
         conn.execute("UPDATE game SET status = 'closed' WHERE id = ?", (game_id,))
 
@@ -188,37 +188,37 @@ def test_delete_transaction_blocked_in_closed_or_voided_game(conn, game_id):
 
 
 def test_game_transactions_include_player_name_in_order(conn, game_id):
-    hao = seat(conn, game_id, "Hao")
+    alex = seat(conn, game_id, "Alex")
     mia = seat(conn, game_id, "Mia")
-    first = buy_in(conn, game_id, hao, 5000)
+    first = buy_in(conn, game_id, alex, 5000)
     second = cash_out(conn, game_id, mia, 2500)
 
     rows = game_transactions(conn, game_id)
 
     assert [row["id"] for row in rows] == [first, second]
-    assert [row["player_name"] for row in rows] == ["Hao", "Mia"]
+    assert [row["player_name"] for row in rows] == ["Alex", "Mia"]
 
 
 def test_summary_includes_seated_players_without_transactions(conn, game_id):
-    hao = seat(conn, game_id, "Hao", 1)
+    alex = seat(conn, game_id, "Alex", 1)
     mia = seat(conn, game_id, "Mia", 2)
-    buy_in(conn, game_id, hao, 5000)
+    buy_in(conn, game_id, alex, 5000)
 
     summary = game_summary(conn, game_id)
 
-    assert [row.name for row in summary.results] == ["Hao", "Mia"]
+    assert [row.name for row in summary.results] == ["Alex", "Mia"]
     assert summary.results[1].buy_in_cents == 0
     assert summary.results[1].net_cents == 0
-    assert summary.awaiting_cash_out == ["Hao", "Mia"]
+    assert summary.awaiting_cash_out == ["Alex", "Mia"]
     assert mia in {row.player_id for row in summary.results}
 
 
 def test_awaiting_cash_out_ignores_players_who_cashed_out(conn, game_id):
-    hao = seat(conn, game_id, "Hao")
+    alex = seat(conn, game_id, "Alex")
     mia = seat(conn, game_id, "Mia")
-    buy_in(conn, game_id, hao, 5000)
+    buy_in(conn, game_id, alex, 5000)
     buy_in(conn, game_id, mia, 5000)
-    cash_out(conn, game_id, hao, 0)
+    cash_out(conn, game_id, alex, 0)
 
     summary = game_summary(conn, game_id)
 

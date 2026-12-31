@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Guide &middot; Home Stakes{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">How it works</p>
+    <h1>Guide</h1>
+    <p class="muted">Standard hand rankings, plus how to use the odds calculator and pot odds.</p>
+  </div>
+</div>
+
+<details class="panel guide-section" open>
+  <summary><h2>Poker hand rankings</h2></summary>
+  <div class="guide-body">
+  <p class="muted">Strongest to weakest. Suits never break ties: if two hands are equal, the pot is split.</p>
+  <div class="table-wrap">
+    <table class="guide-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Hand</th>
+          <th>Example</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><strong>Royal flush</strong></td>
+          <td>
+            <span class="hand-cards">
+              <span class="mini-card"><span>A</span><span>&spades;&#xFE0E;</span></span>
+              <span class="mini-card"><span>K</span><span>&spades;&#xFE0E;</span></span>
+              <span class="mini-card"><span>Q</span><span>&spades;&#xFE0E;</span></span>
+              <span class="mini-card"><span>J</span><span>&spades;&#xFE0E;</span></span>
+              <span class="mini-card"><span>10</span><span>&spades;&#xFE0E;</span></span>
+            </span>
+          </td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><strong>Straight flush</strong></td>
+          <td>
+            <span class="hand-cards">
+              <span class="mini-card red"><span>9</span><span>&hearts;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>8</span><span>&hearts;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>7</span><span>&hearts;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>6</span><span>&hearts;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>5</span><span>&hearts;&#xFE0E;</span></span>
+            </span>
+          </td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><strong>Four of a kind</strong></td>
+          <td>
+            <span class="hand-cards">
+              <span class="mini-card"><span>Q</span><span>&spades;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>Q</span><span>&hearts;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>Q</span><span>&diams;&#xFE0E;</span></span>
+              <span class="mini-card"><span>Q</span><span>&clubs;&#xFE0E;</span></span>
+              <span class="mini-card"><span>7</span><span>&spades;&#xFE0E;</span></span>
+            </span>
+          </td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><strong>Full house</strong></td>
+          <td>
+            <span class="hand-cards">
+              <span class="mini-card"><span>K</span><span>&spades;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>K</span><span>&hearts;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>K</span><span>&diams;&#xFE0E;</span></span>
+              <span class="mini-card"><span>4</span><span>&clubs;&#xFE0E;</span></span>
+              <span class="mini-card"><span>4</span><span>&spades;&#xFE0E;</span></span>
+            </span>
+          </td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td><strong>Flush</strong></td>
+          <td>
+            <span class="hand-cards">
+              <span class="mini-card red"><span>A</span><span>&hearts;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>J</span><span>&hearts;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>8</span><span>&hearts;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>4</span><span>&hearts;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>2</span><span>&hearts;&#xFE0E;</span></span>
+            </span>
+          </td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td><strong>Straight</strong></td>
+          <td>
+            <span class="hand-cards">
+              <span class="mini-card"><span>9</span><span>&spades;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>8</span><span>&hearts;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>7</span><span>&diams;&#xFE0E;</span></span>
+              <span class="mini-card"><span>6</span><span>&clubs;&#xFE0E;</span></span>
+              <span class="mini-card"><span>5</span><span>&spades;&#xFE0E;</span></span>
+            </span>
+          </td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td><strong>Three of a kind</strong></td>
+          <td>
+            <span class="hand-cards">
+              <span class="mini-card"><span>8</span><span>&spades;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>8</span><span>&hearts;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>8</span><span>&diams;&#xFE0E;</span></span>
+              <span class="mini-card"><span>K</span><span>&clubs;&#xFE0E;</span></span>
+              <span class="mini-card"><span>3</span><span>&spades;&#xFE0E;</span></span>
+            </span>
+          </td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td><strong>Two pair</strong></td>
+          <td>
+            <span class="hand-cards">
+              <span class="mini-card"><span>J</span><span>&spades;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>J</span><span>&hearts;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>5</span><span>&diams;&#xFE0E;</span></span>
+              <span class="mini-card"><span>5</span><span>&clubs;&#xFE0E;</span></span>
+              <span class="mini-card"><span>9</span><span>&spades;&#xFE0E;</span></span>
+            </span>
+          </td>
+        </tr>
+        <tr>
+          <td>9</td>
+          <td><strong>One pair</strong></td>
+          <td>
+            <span class="hand-cards">
+              <span class="mini-card"><span>10</span><span>&spades;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>10</span><span>&hearts;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>A</span><span>&diams;&#xFE0E;</span></span>
+              <span class="mini-card"><span>7</span><span>&clubs;&#xFE0E;</span></span>
+              <span class="mini-card"><span>3</span><span>&spades;&#xFE0E;</span></span>
+            </span>
+          </td>
+        </tr>
+        <tr>
+          <td>10</td>
+          <td><strong>High card</strong></td>
+          <td>
+            <span class="hand-cards">
+              <span class="mini-card"><span>A</span><span>&spades;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>Q</span><span>&diams;&#xFE0E;</span></span>
+              <span class="mini-card red"><span>9</span><span>&hearts;&#xFE0E;</span></span>
+              <span class="mini-card"><span>5</span><span>&clubs;&#xFE0E;</span></span>
+              <span class="mini-card"><span>2</span><span>&spades;&#xFE0E;</span></span>
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  </div>
+</details>
+
+<details class="panel guide-section">
+  <summary><h2>Using the odds calculator</h2></summary>
+  <div class="guide-body">
+  <dl class="guide-list">
+    <dt>Pick cards</dt>
+    <dd>Tap a rank and a suit (in either order) to deal a card. Cards go into your hand (two), then the flop (three), turn and river. Tap a filled slot to take a card back, or <em>Clear cards</em> to start over.</dd>
+    <dt>Hand readout</dt>
+    <dd>Shows your made hand and, on the flop and turn, the draws you are waiting on: what card completes each draw and how many outs it has.</dd>
+    <dt>Equity</dt>
+    <dd>Your average share of the pot (ties are split), estimated by simulating the remaining board and opponent hands many times.</dd>
+    <dt>Opponents</dt>
+    <dd>How many random hands you are playing against. 1 is heads-up.</dd>
+    <dt>Trials</dt>
+    <dd>How many hands to simulate. More trials gives a steadier equity number but takes longer.</dd>
+    <dt>Seed</dt>
+    <dd>Makes the simulation repeatable: the same seed and cards give the same result every time. Leave it blank for a fresh run.</dd>
+  </dl>
+  </div>
+</details>
+
+<details class="panel guide-section">
+  <summary><h2>Pot odds</h2></summary>
+  <div class="guide-body">
+  <p class="muted">Use these two boxes when you are facing a bet and want to know whether calling is profitable.</p>
+  <dl class="guide-list">
+    <dt>Pot including their bet</dt>
+    <dd>The total chips in the middle once the opponent's bet is in.</dd>
+    <dt>Amount to call</dt>
+    <dd>The chips you must put in now to call. If you already posted a blind or bet this round, only count the extra needed to match.</dd>
+  </dl>
+  <p class="guide-callout">Required equity = amount to call / (pot including their bet + amount to call)</p>
+  <p>
+    For example, a $50 bet into a $100 pot makes the pot $150. Calling $50
+    needs 50 / (150 + 50) = 25%. If your equity is at least 25%, the call makes
+    money in the long run.
+  </p>
+  <p class="muted">Leave both boxes blank to see equity only.</p>
+  </div>
+</details>
+{% endblock %}

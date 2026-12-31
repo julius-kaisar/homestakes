@@ -72,7 +72,7 @@ def get_game(conn: sqlite3.Connection, game_id: int) -> sqlite3.Row:
 
 
 def list_games(conn: sqlite3.Connection) -> list[sqlite3.Row]:
-    """Return games with player count and pot, live and active ones first."""
+    """Return games with player count and buy-ins, live and active ones first."""
     return conn.execute(
         """SELECT g.*,
                   (SELECT COUNT(*)
@@ -80,7 +80,7 @@ def list_games(conn: sqlite3.Connection) -> list[sqlite3.Row]:
                     WHERE gp.game_id = g.id) AS player_count,
                   (SELECT COALESCE(SUM(t.amount_cents), 0)
                      FROM txn t
-                    WHERE t.game_id = g.id AND t.kind = 'buy_in') AS pot_cents
+                    WHERE t.game_id = g.id AND t.kind = 'buy_in') AS buy_in_cents
              FROM game g
          ORDER BY (g.status = 'live' AND g.voided = 0) DESC,
                   g.started_at DESC,

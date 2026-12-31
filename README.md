@@ -47,13 +47,14 @@ exactly, and use at most `players - 1` transfers.
 - Monte Carlo equity against 1 to 9 random opponents from preflop to river,
   with optional seed for repeatable results. Ties split the pot fairly
   (`1 / (1 + k)` for `k` tied opponents).
-- Pot-odds check: required equity is `bet / (pot + 2 × bet)`; a call is worth
-  making when estimated equity is at least that number.
+- Pot-odds check: enter the pot including the opponent's bet and the amount to
+  call; required equity is `call / (pot including their bet + call)`. A call is
+  worth making when estimated equity is at least that number.
 - Hand readout: names your current made hand (for example `Pair of aces`,
   `Nine high`, `Royal flush`) and, on the flop and turn, the draws you are
   waiting on in plain language: `Flush draw — needs another heart (9 outs)`,
   `Open-ended straight draw — needs a 5 or a 10 (8 outs)`,
-  `Inside straight draw — needs a 10 (4 outs)`. Preflop shows the starting
+  `Gutshot straight draw — needs a 10 (4 outs)`. Preflop shows the starting
   hand such as `Ace-King suited` or `Pocket aces`.
 - The `/odds` page has a visual card picker: tap a rank and a suit (in either
   order) to deal the next card into your hand, flop, turn or river slots. Cards
@@ -61,6 +62,8 @@ exactly, and use at most `players - 1` transfers.
   and the result and hand readout update automatically as soon as the deal is
   valid (preflop, flop, turn or river). Without JavaScript the page falls back
   to a server-rendered form where cards are typed as `As Kd`.
+- The `/guide` page covers hand rankings, how to use the calculator and how pot
+  odds work.
 
 ### Exports
 
@@ -80,8 +83,10 @@ exactly, and use at most `players - 1` transfers.
 | Live game | Closed game and settlement |
 | --- | --- |
 | ![Live game with ledger and awaiting cash-out](docs/screenshots/game-live.png) | ![Closed balanced game with settlement](docs/screenshots/game-settled.png) |
-| **Player stats** | **Odds calculator** |
-| ![Player stats table](docs/screenshots/stats.png) | ![Odds calculator with made hand, draws and pot odds verdict](docs/screenshots/odds-result.png) |
+| **Player stats** | **Players** |
+| ![Player stats table](docs/screenshots/stats.png) | ![Players roster](docs/screenshots/players.png) |
+| **Odds calculator** | **Guide** |
+| ![Odds calculator with made hand, draws and pot odds verdict](docs/screenshots/odds-result.png) | ![Guide with hand rankings and pot odds](docs/screenshots/guide.png) |
 
 ## Quick start
 
@@ -134,8 +139,8 @@ HOMESTAKES_DB=~/poker/homestakes.db uv run uvicorn homestakes.main:app
   "board": [],
   "opponents": 1,
   "trials": 20000,
-  "pot_before_bet_cents": 100,
-  "bet_to_call_cents": 50
+  "pot_cents": 150,
+  "call_cents": 50
 }
 ```
 
@@ -145,8 +150,9 @@ HOMESTAKES_DB=~/poker/homestakes.db uv run uvicorn homestakes.main:app
 - `opponents` — 1 to 9 (default 1).
 - `trials` — 1,000 to 200,000 (default 20,000).
 - `seed` — optional integer for repeatable simulations.
-- `pot_before_bet_cents` and `bet_to_call_cents` — optional, must be positive
-  integers and supplied together.
+- `pot_cents` — optional, the pot including the opponent's bet; positive integer.
+- `call_cents` — optional, the extra chips needed to call; positive integer.
+  `pot_cents` and `call_cents` must be supplied together.
 
 The response contains `win`, `tie`, `lose`, `equity`, `margin_of_error`
 (`sqrt(equity * (1 - equity) / trials)`), `trials` and `street`. It also
@@ -169,8 +175,8 @@ When pot odds were requested it also includes:
 "pot_odds": {
   "required_equity": 0.25,
   "worth_calling": true,
-  "pot_before_bet_cents": 100,
-  "bet_to_call_cents": 50
+  "pot_cents": 150,
+  "call_cents": 50
 }
 ```
 
@@ -221,7 +227,6 @@ src/homestakes/
 tests/             pytest suite
 docs/screenshots/  screenshots used in this README
 SPEC.md            product and domain specification
-PLAN.md            milestone checklist and stretch backlog
 ```
 
 ## Deploy and backup notes

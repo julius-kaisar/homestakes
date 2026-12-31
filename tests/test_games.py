@@ -77,12 +77,12 @@ def test_list_games_puts_live_games_first(conn):
 
     assert [row["id"] for row in games] == [live, older]
     assert games[0]["player_count"] == 0
-    assert games[0]["pot_cents"] == 0
+    assert games[0]["buy_in_cents"] == 0
 
 
 def test_seat_player_and_reseat_updates_seat(conn):
     game_id = create_game(conn, "Friday")
-    player_id = create_player(conn, "Hao")
+    player_id = create_player(conn, "Alex")
 
     seat_player(conn, game_id, player_id, seat=3)
     seat_player(conn, game_id, player_id, seat=1)
@@ -115,7 +115,7 @@ def test_list_seats_orders_by_seat_then_name(conn):
 
 def test_seat_unknown_player_or_game_is_rejected(conn):
     game_id = create_game(conn, "Friday")
-    player_id = create_player(conn, "Hao")
+    player_id = create_player(conn, "Alex")
 
     with pytest.raises(GameError, match="no player with id 42"):
         seat_player(conn, game_id, 42)
@@ -125,7 +125,7 @@ def test_seat_unknown_player_or_game_is_rejected(conn):
 
 def test_cannot_seat_in_closed_or_voided_game(conn):
     game_id = create_game(conn, "Friday")
-    player_id = create_player(conn, "Hao")
+    player_id = create_player(conn, "Alex")
 
     with conn:
         conn.execute("UPDATE game SET status = 'closed' WHERE id = ?", (game_id,))
@@ -142,7 +142,7 @@ def test_cannot_seat_in_closed_or_voided_game(conn):
 
 def test_unseat_player_without_transactions(conn):
     game_id = create_game(conn, "Friday")
-    player_id = create_player(conn, "Hao")
+    player_id = create_player(conn, "Alex")
     seat_player(conn, game_id, player_id)
 
     unseat_player(conn, game_id, player_id)
@@ -152,7 +152,7 @@ def test_unseat_player_without_transactions(conn):
 
 def test_unseat_requires_player_to_be_seated(conn):
     game_id = create_game(conn, "Friday")
-    player_id = create_player(conn, "Hao")
+    player_id = create_player(conn, "Alex")
 
     with pytest.raises(GameError, match="not seated"):
         unseat_player(conn, game_id, player_id)
@@ -160,7 +160,7 @@ def test_unseat_requires_player_to_be_seated(conn):
 
 def test_unseat_blocked_when_player_has_transactions(conn):
     game_id = create_game(conn, "Friday")
-    player_id = create_player(conn, "Hao")
+    player_id = create_player(conn, "Alex")
     seat_player(conn, game_id, player_id)
     with conn:
         conn.execute(
@@ -175,7 +175,7 @@ def test_unseat_blocked_when_player_has_transactions(conn):
 
 def test_cannot_unseat_from_closed_game(conn):
     game_id = create_game(conn, "Friday")
-    player_id = create_player(conn, "Hao")
+    player_id = create_player(conn, "Alex")
     seat_player(conn, game_id, player_id)
     with conn:
         conn.execute("UPDATE game SET status = 'closed' WHERE id = ?", (game_id,))

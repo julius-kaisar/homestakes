@@ -97,13 +97,13 @@ def _money_or_zero(text: str, label: str) -> int:
         raise ValueError(f"{label}: {exc}") from exc
 
 
-def _parse_pot_inputs(pot: str, bet: str) -> tuple[int | None, int | None]:
-    pot_text, bet_text = pot.strip(), bet.strip()
-    if not pot_text and not bet_text:
+def _parse_pot_inputs(pot: str, call: str) -> tuple[int | None, int | None]:
+    pot_text, call_text = pot.strip(), call.strip()
+    if not pot_text and not call_text:
         return None, None
-    if not pot_text or not bet_text:
-        raise ValueError("enter both the pot and the bet to check pot odds")
-    return parse_money(pot_text), parse_money(bet_text)
+    if not pot_text or not call_text:
+        raise ValueError("enter both the pot and the amount to call to check pot odds")
+    return parse_money(pot_text), parse_money(call_text)
 
 
 # --- Dashboard -------------------------------------------------------------
@@ -422,6 +422,14 @@ def stats_page(request: Request, conn: sqlite3.Connection = Depends(get_conn)):
     return _render(request, "stats.html", {"stats": all_player_stats(conn)})
 
 
+# --- Guide -----------------------------------------------------------------
+
+
+@router.get("/guide", response_class=HTMLResponse)
+def guide_page(request: Request):
+    return _render(request, "guide.html")
+
+
 # --- Odds calculator -------------------------------------------------------
 
 ODDS_DEFAULTS = {
@@ -431,7 +439,7 @@ ODDS_DEFAULTS = {
     "trials": "20000",
     "seed": "",
     "pot": "",
-    "bet": "",
+    "call": "",
 }
 
 _PICKER_RANKS = [
@@ -479,7 +487,7 @@ def odds_submit(
     trials: str = Form("20000"),
     seed: str = Form(""),
     pot: str = Form(""),
-    bet: str = Form(""),
+    call: str = Form(""),
 ):
     form = {
         "hole": hole,
@@ -488,7 +496,7 @@ def odds_submit(
         "trials": trials,
         "seed": seed,
         "pot": pot,
-        "bet": bet,
+        "call": call,
     }
     context: dict[str, object] = {
         "form": form,
@@ -504,9 +512,9 @@ def odds_submit(
         seed_value = (
             None if not seed.strip() else _parse_int(seed, "seed must be a whole number")
         )
-        pot_cents, bet_cents = _parse_pot_inputs(pot, bet)
-        if pot_cents is not None and bet_cents is not None:
-            required_equity(pot_cents, bet_cents)
+        pot_cents, call_cents = _parse_pot_inputs(pot, call)
+        if pot_cents is not None and call_cents is not None:
+            required_equity(pot_cents, call_cents)
         result = simulate_equity(
             hole_cards,
             board_cards,
@@ -516,8 +524,8 @@ def odds_submit(
         )
         hand = read_hand(hole_cards, board_cards)
         pot_result = None
-        if pot_cents is not None and bet_cents is not None:
-            pot_result = pot_odds(pot_cents, bet_cents, result.equity)
+        if pot_cents is not None and call_cents is not None:
+            pot_result = pot_odds(pot_cents, call_cents, result.equity)
     except ValueError as exc:
         return _render(
             request,

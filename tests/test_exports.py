@@ -5,8 +5,10 @@ from homestakes import __version__
 
 
 def seed_ledger(client):
-    hao = (
-        client.post("/players", data={"name": "Hao", "notes": ""}, follow_redirects=False)
+    alex = (
+        client.post(
+            "/players", data={"name": "Alex", "notes": ""}, follow_redirects=False
+        )
         .headers["location"]
         .rsplit("/", 1)[1]
     )
@@ -30,16 +32,16 @@ def seed_ledger(client):
         .headers["location"]
         .rsplit("/", 1)[1]
     )
-    for player_id, seat in ((hao, "1"), (mia, "2")):
+    for player_id, seat in ((alex, "1"), (mia, "2")):
         client.post(
             f"/games/{game_id}/seat",
             data={"player_id": player_id, "seat": seat},
             follow_redirects=False,
         )
     moves = [
-        (hao, "buy_in", "50"),
+        (alex, "buy_in", "50"),
         (mia, "buy_in", "50"),
-        (hao, "cash_out", "80"),
+        (alex, "cash_out", "80"),
         (mia, "cash_out", "20"),
     ]
     for player_id, kind, amount in moves:
@@ -49,11 +51,11 @@ def seed_ledger(client):
             follow_redirects=False,
         )
     client.post(f"/games/{game_id}/close", data={}, follow_redirects=False)
-    return int(game_id), int(hao), int(mia)
+    return int(game_id), int(alex), int(mia)
 
 
 def test_games_csv_has_header_and_game_row(client):
-    game_id, _hao, _mia = seed_ledger(client)
+    game_id, _alex, _mia = seed_ledger(client)
 
     response = client.get("/export/games.csv")
 
@@ -126,7 +128,7 @@ def test_games_csv_empty_database_has_header_only(client):
 
 
 def test_backup_json_contains_all_tables(client):
-    game_id, hao, _mia = seed_ledger(client)
+    game_id, alex, _mia = seed_ledger(client)
 
     response = client.get("/export/backup.json")
 
@@ -138,7 +140,7 @@ def test_backup_json_contains_all_tables(client):
     body = response.json()
     assert body["version"] == __version__
     assert body["exported_at"].endswith("Z")
-    assert [player["name"] for player in body["players"]] == ["Hao", "Mia"]
+    assert [player["name"] for player in body["players"]] == ["Alex", "Mia"]
     assert len(body["games"]) == 1
     assert body["games"][0]["id"] == game_id
     assert body["games"][0]["status"] == "closed"
@@ -146,7 +148,7 @@ def test_backup_json_contains_all_tables(client):
     assert len(body["transactions"]) == 4
     assert sum(t["amount_cents"] for t in body["transactions"]) == 20000
     assert {gp["player_id"] for gp in body["game_players"]} == {
-        hao,
+        alex,
         body["players"][1]["id"],
     }
 

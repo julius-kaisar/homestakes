@@ -12,121 +12,89 @@
   </div>
 </div>
 
-<div class="odds-layout">
-  <section class="panel">
+<form method="post" action="/odds" class="form odds-layout" id="odds-form" novalidate>
+  <section class="panel deal-panel">
     <div class="panel-head">
       <h2>Deal</h2>
       <span class="badge">Monte Carlo</span>
     </div>
-    <form method="post" action="/odds" class="form" id="odds-form" novalidate>
-      <div class="manual-entry" id="odds-manual">
-        <div class="card-fields">
-          <label>
-            <span>Your hole cards</span>
-            <input type="text" name="hole" id="odds-hole" value="{{ form.hole }}" placeholder="As Kd" autocomplete="off" spellcheck="false" required>
-          </label>
-          <label>
-            <span>Board <em class="muted">(0, 3, 4 or 5 cards)</em></span>
-            <input type="text" name="board" id="odds-board" value="{{ form.board }}" placeholder="Qs Jh 2c" autocomplete="off" spellcheck="false">
-          </label>
-        </div>
-        <p class="hint muted">
-          Type cards as rank then suit, e.g. As, Kd, 10c. Turn on JavaScript for the
-          visual card picker.
-        </p>
-      </div>
-
-      <div class="picker" id="odds-picker" hidden>
-        <div class="slot-groups">
-          <div class="slot-group">
-            <span class="slot-label">Your hand</span>
-            <div class="slot-row">
-              <button type="button" class="slot" data-slot="0" aria-label="First hole card"></button>
-              <button type="button" class="slot" data-slot="1" aria-label="Second hole card"></button>
-            </div>
-          </div>
-          <div class="slot-group">
-            <span class="slot-label">Flop</span>
-            <div class="slot-row">
-              <button type="button" class="slot" data-slot="2" aria-label="First flop card"></button>
-              <button type="button" class="slot" data-slot="3" aria-label="Second flop card"></button>
-              <button type="button" class="slot" data-slot="4" aria-label="Third flop card"></button>
-            </div>
-          </div>
-          <div class="slot-group">
-            <span class="slot-label">Turn</span>
-            <div class="slot-row">
-              <button type="button" class="slot" data-slot="5" aria-label="Turn card"></button>
-            </div>
-          </div>
-          <div class="slot-group">
-            <span class="slot-label">River</span>
-            <div class="slot-row">
-              <button type="button" class="slot" data-slot="6" aria-label="River card"></button>
-            </div>
-          </div>
-        </div>
-
-        <div class="hand-read" id="odds-read" aria-live="polite" hidden>
-          <div class="hand-read-row">
-            <span class="slot-label">You have</span>
-            <strong class="hand-read-made" id="odds-read-made"></strong>
-          </div>
-          <div class="hand-read-row" id="odds-read-draws" hidden>
-            <span class="slot-label">Waiting on</span>
-            <span class="hand-read-list" id="odds-read-list"></span>
-          </div>
-        </div>
-
-        <div class="picker-panel">
-          <div class="picker-head">
-            <span class="slot-label">Pick a card</span>
-            <button type="button" class="btn btn-small btn-ghost" id="odds-clear">Clear cards</button>
-          </div>
-          <div class="rank-row" id="odds-ranks" role="group" aria-label="Card rank">
-            {% for rank in ranks %}
-            <button type="button" class="pick-btn pick-rank" data-rank="{{ rank.code }}" aria-label="{{ rank.label }}" aria-pressed="false">{{ rank.text }}</button>
-            {% endfor %}
-          </div>
-          <div class="suit-row" id="odds-suits" role="group" aria-label="Card suit">
-            {% for suit in suits %}
-            <button type="button" class="pick-btn pick-suit {{ suit.tone }}" data-suit="{{ suit.code }}" aria-label="{{ suit.label }}" aria-pressed="false">{{ suit.glyph }}</button>
-            {% endfor %}
-          </div>
-          <p class="hint muted" id="odds-hint" aria-live="polite">Tap a rank and a suit for your hand.</p>
-        </div>
-      </div>
-
-      <div class="form-row">
-        <label>
-          <span>Opponents</span>
-          <input type="number" name="opponents" id="odds-opponents" value="{{ form.opponents }}" min="1" max="9" step="1" required>
-        </label>
-        <label>
-          <span>Trials</span>
-          <input type="number" name="trials" id="odds-trials" value="{{ form.trials }}" min="1000" max="200000" step="1000" required>
-        </label>
-        <label>
-          <span>Seed <em class="muted">(optional)</em></span>
-          <input type="number" name="seed" id="odds-seed" value="{{ form.seed }}" step="1" placeholder="random">
-        </label>
-      </div>
+    <div class="manual-entry" id="odds-manual">
       <div class="card-fields">
         <label>
-          <span>Pot before bet <em class="muted">($)</em></span>
-          <input type="text" name="pot" id="odds-pot" value="{{ form.pot }}" inputmode="decimal" placeholder="100">
+          <span>Your hole cards</span>
+          <input type="text" name="hole" id="odds-hole" value="{{ form.hole }}" placeholder="As Kd" autocomplete="off" spellcheck="false" required>
         </label>
         <label>
-          <span>Bet to call <em class="muted">($)</em></span>
-          <input type="text" name="bet" id="odds-bet" value="{{ form.bet }}" inputmode="decimal" placeholder="50">
+          <span>Board <em class="muted">(0, 3, 4 or 5 cards)</em></span>
+          <input type="text" name="board" id="odds-board" value="{{ form.board }}" placeholder="Qs Jh 2c" autocomplete="off" spellcheck="false">
         </label>
       </div>
       <p class="hint muted">
-        Leave the seed blank for a fresh run. Pot odds are optional; fill in both
-        boxes to check a call.
+        Type cards as rank then suit, e.g. As, Kd, 10c. Turn on JavaScript for the
+        visual card picker.
       </p>
-      <button class="btn btn-primary" type="submit" id="odds-submit">Calculate</button>
-    </form>
+    </div>
+
+    <div class="picker" id="odds-picker" hidden>
+      <div class="slot-groups">
+        <div class="slot-group">
+          <span class="slot-label">Your hand</span>
+          <div class="slot-row">
+            <button type="button" class="slot" data-slot="0" aria-label="First hole card"></button>
+            <button type="button" class="slot" data-slot="1" aria-label="Second hole card"></button>
+          </div>
+        </div>
+        <div class="slot-group">
+          <span class="slot-label">Flop</span>
+          <div class="slot-row">
+            <button type="button" class="slot" data-slot="2" aria-label="First flop card"></button>
+            <button type="button" class="slot" data-slot="3" aria-label="Second flop card"></button>
+            <button type="button" class="slot" data-slot="4" aria-label="Third flop card"></button>
+          </div>
+        </div>
+        <div class="slot-group">
+          <span class="slot-label">Turn</span>
+          <div class="slot-row">
+            <button type="button" class="slot" data-slot="5" aria-label="Turn card"></button>
+          </div>
+        </div>
+        <div class="slot-group">
+          <span class="slot-label">River</span>
+          <div class="slot-row">
+            <button type="button" class="slot" data-slot="6" aria-label="River card"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hand-read" id="odds-read" aria-live="polite" hidden>
+        <div class="hand-read-row">
+          <span class="slot-label">You have</span>
+          <strong class="hand-read-made" id="odds-read-made"></strong>
+        </div>
+        <div class="hand-read-row" id="odds-read-draws" hidden>
+          <span class="slot-label">Waiting on</span>
+          <span class="hand-read-list" id="odds-read-list"></span>
+        </div>
+      </div>
+
+      <div class="picker-panel">
+        <div class="picker-head">
+          <span class="slot-label">Pick a card</span>
+          <button type="button" class="btn btn-small btn-ghost" id="odds-clear">Clear cards</button>
+        </div>
+        <div class="rank-row" id="odds-ranks" role="group" aria-label="Card rank">
+          {% for rank in ranks %}
+          <button type="button" class="pick-btn pick-rank" data-rank="{{ rank.code }}" aria-label="{{ rank.label }}" aria-pressed="false">{{ rank.text }}</button>
+          {% endfor %}
+        </div>
+        <div class="suit-row" id="odds-suits" role="group" aria-label="Card suit">
+          {% for suit in suits %}
+          <button type="button" class="pick-btn pick-suit {{ suit.tone }}" data-suit="{{ suit.code }}" aria-label="{{ suit.label }}" aria-pressed="false">{{ suit.glyph }}</button>
+          {% endfor %}
+        </div>
+        <p class="hint muted" id="odds-hint" aria-live="polite">Tap a rank and a suit for your hand.</p>
+      </div>
+    </div>
   </section>
 
   <section class="panel result-panel" id="odds-result" aria-live="polite">
@@ -172,8 +140,8 @@
       <strong>{{ "Call is priced in." if pot_result.worth_calling else "Too expensive to call." }}</strong>
       <span>
         Your equity {{ result.equity|percent }} vs required {{ pot_result.required_equity|percent }}.
-        Calling {{ pot_result.bet_to_call_cents|money }} into a {{ pot_result.pot_before_bet_cents|money }} pot
-        (before the bet) {{ "makes money" if pot_result.worth_calling else "loses money" }} in the long run.
+        Calling {{ pot_result.call_cents|money }} into a {{ pot_result.pot_cents|money }} pot
+        {{ "makes money" if pot_result.worth_calling else "loses money" }} in the long run.
       </span>
     </div>
     {% endif %}
@@ -184,7 +152,38 @@
     </div>
     {% endif %}
   </section>
-</div>
+
+  <section class="panel options-panel">
+    <div class="panel-head">
+      <h2>Setup</h2>
+    </div>
+    <div class="form-row">
+      <label>
+        <span>Opponents</span>
+        <input type="number" name="opponents" id="odds-opponents" value="{{ form.opponents }}" min="1" max="9" step="1" required>
+      </label>
+      <label>
+        <span>Trials</span>
+        <input type="number" name="trials" id="odds-trials" value="{{ form.trials }}" min="1000" max="200000" step="1000" required>
+      </label>
+      <label>
+        <span>Seed</span>
+        <input type="number" name="seed" id="odds-seed" value="{{ form.seed }}" step="1" placeholder="random">
+      </label>
+    </div>
+    <div class="card-fields">
+      <label>
+        <span>Pot including their bet ($)</span>
+        <input type="text" name="pot" id="odds-pot" value="{{ form.pot }}" inputmode="decimal" placeholder="150">
+      </label>
+      <label>
+        <span>Amount to call ($)</span>
+        <input type="text" name="call" id="odds-call" value="{{ form.call }}" inputmode="decimal" placeholder="50">
+      </label>
+    </div>
+    <button class="btn btn-primary" type="submit" id="odds-submit">Calculate</button>
+  </section>
+</form>
 {% endblock %}
 {% block scripts %}
 <script src="/static/odds.js" defer></script>

@@ -129,41 +129,41 @@ def test_trials_range(trials):
 
 
 def test_pot_odds_formula():
-    result = pot_odds(100, 50, 0.25)
+    result = pot_odds(150, 50, 0.25)
 
     assert result.required_equity == pytest.approx(0.25)
-    assert result.pot_before_bet_cents == 100
-    assert result.bet_to_call_cents == 50
+    assert result.pot_cents == 150
+    assert result.call_cents == 50
 
 
 def test_pot_odds_boundary_is_a_call():
-    assert pot_odds(100, 50, 0.25).worth_calling
-    assert pot_odds(100, 50, 0.2501).worth_calling
-    assert not pot_odds(100, 50, 0.2499).worth_calling
+    assert pot_odds(150, 50, 0.25).worth_calling
+    assert pot_odds(150, 50, 0.2501).worth_calling
+    assert not pot_odds(150, 50, 0.2499).worth_calling
 
 
 def test_pot_odds_second_example():
-    result = pot_odds(150, 50, 0.2)
+    result = pot_odds(200, 50, 0.2)
 
     assert result.required_equity == pytest.approx(0.2)
     assert result.worth_calling
 
 
 @pytest.mark.parametrize(
-    ("pot", "bet", "message"),
+    ("pot", "call", "message"),
     [
-        (0, 50, "pot before the bet"),
-        (-100, 50, "pot before the bet"),
-        (100, 0, "bet to call"),
-        (100, -50, "bet to call"),
+        (0, 50, "pot must be more than zero"),
+        (-100, 50, "pot must be more than zero"),
+        (100, 0, "amount to call"),
+        (100, -50, "amount to call"),
     ],
 )
-def test_pot_odds_rejects_non_positive_inputs(pot, bet, message):
+def test_pot_odds_rejects_non_positive_inputs(pot, call, message):
     with pytest.raises(OddsError, match=message):
-        pot_odds(pot, bet, 0.5)
+        pot_odds(pot, call, 0.5)
 
 
 @pytest.mark.parametrize("equity", [-0.1, 1.1])
 def test_pot_odds_rejects_equity_outside_zero_to_one(equity):
     with pytest.raises(OddsError, match="between 0 and 1"):
-        pot_odds(100, 50, equity)
+        pot_odds(150, 50, equity)

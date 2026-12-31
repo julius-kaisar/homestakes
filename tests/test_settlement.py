@@ -24,9 +24,9 @@ def set_result(conn, game_id, player_id, net_cents, buy_in_cents=10000):
 
 def test_loser_pays_winner(conn):
     game_id = make_game(conn)
-    hao = add_player(conn, game_id, "Hao")
+    jordan = add_player(conn, game_id, "Jordan")
     mia = add_player(conn, game_id, "Mia")
-    set_result(conn, game_id, hao, 2500)
+    set_result(conn, game_id, jordan, 2500)
     set_result(conn, game_id, mia, -2500)
 
     settlement = settle(conn, game_id)
@@ -37,8 +37,8 @@ def test_loser_pays_winner(conn):
         Payment(
             from_player_id=mia,
             from_name="Mia",
-            to_player_id=hao,
-            to_name="Hao",
+            to_player_id=jordan,
+            to_name="Jordan",
             amount_cents=2500,
         )
     ]
@@ -46,10 +46,10 @@ def test_loser_pays_winner(conn):
 
 def test_one_winner_can_collect_from_several_losers(conn):
     game_id = make_game(conn)
-    hao = add_player(conn, game_id, "Hao")
+    jordan = add_player(conn, game_id, "Jordan")
     mia = add_player(conn, game_id, "Mia")
     sam = add_player(conn, game_id, "Sam")
-    set_result(conn, game_id, hao, -6000)
+    set_result(conn, game_id, jordan, -6000)
     set_result(conn, game_id, mia, 7000)
     set_result(conn, game_id, sam, -1000)
 
@@ -57,18 +57,18 @@ def test_one_winner_can_collect_from_several_losers(conn):
 
     assert settlement.balanced
     assert [(p.from_name, p.to_name, p.amount_cents) for p in settlement.payments] == [
-        ("Hao", "Mia", 6000),
+        ("Jordan", "Mia", 6000),
         ("Sam", "Mia", 1000),
     ]
 
 
 def test_multiple_winners_and_losers(conn):
     game_id = make_game(conn)
-    hao = add_player(conn, game_id, "Hao")
+    jordan = add_player(conn, game_id, "Jordan")
     mia = add_player(conn, game_id, "Mia")
     sam = add_player(conn, game_id, "Sam")
     alex = add_player(conn, game_id, "Alex")
-    set_result(conn, game_id, hao, 7000)
+    set_result(conn, game_id, jordan, 7000)
     set_result(conn, game_id, mia, 3000)
     set_result(conn, game_id, sam, -6000)
     set_result(conn, game_id, alex, -4000)
@@ -76,8 +76,8 @@ def test_multiple_winners_and_losers(conn):
     settlement = settle(conn, game_id)
 
     assert [(p.from_name, p.to_name, p.amount_cents) for p in settlement.payments] == [
-        ("Sam", "Hao", 6000),
-        ("Alex", "Hao", 1000),
+        ("Sam", "Jordan", 6000),
+        ("Alex", "Jordan", 1000),
         ("Alex", "Mia", 3000),
     ]
     assert len(settlement.payments) == 3
@@ -85,11 +85,11 @@ def test_multiple_winners_and_losers(conn):
 
 def test_ties_are_broken_by_player_id(conn):
     game_id = make_game(conn)
-    hao = add_player(conn, game_id, "Hao")
+    jordan = add_player(conn, game_id, "Jordan")
     mia = add_player(conn, game_id, "Mia")
     sam = add_player(conn, game_id, "Sam")
     alex = add_player(conn, game_id, "Alex")
-    set_result(conn, game_id, hao, 5000)
+    set_result(conn, game_id, jordan, 5000)
     set_result(conn, game_id, mia, 5000)
     set_result(conn, game_id, sam, -5000)
     set_result(conn, game_id, alex, -5000)
@@ -97,17 +97,17 @@ def test_ties_are_broken_by_player_id(conn):
     settlement = settle(conn, game_id)
 
     assert [(p.from_name, p.to_name, p.amount_cents) for p in settlement.payments] == [
-        ("Sam", "Hao", 5000),
+        ("Sam", "Jordan", 5000),
         ("Alex", "Mia", 5000),
     ]
 
 
 def test_zero_net_players_are_ignored(conn):
     game_id = make_game(conn)
-    hao = add_player(conn, game_id, "Hao")
+    jordan = add_player(conn, game_id, "Jordan")
     mia = add_player(conn, game_id, "Mia")
     even = add_player(conn, game_id, "Even")
-    set_result(conn, game_id, hao, 2500)
+    set_result(conn, game_id, jordan, 2500)
     set_result(conn, game_id, mia, -2500)
     set_result(conn, game_id, even, 0)
 
@@ -121,9 +121,9 @@ def test_zero_net_players_are_ignored(conn):
 
 def test_unbalanced_game_has_no_payments(conn):
     game_id = make_game(conn)
-    hao = add_player(conn, game_id, "Hao")
+    jordan = add_player(conn, game_id, "Jordan")
     mia = add_player(conn, game_id, "Mia")
-    set_result(conn, game_id, hao, 2500)
+    set_result(conn, game_id, jordan, 2500)
     set_result(conn, game_id, mia, -1000)
 
     settlement = settle(conn, game_id)

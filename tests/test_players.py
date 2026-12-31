@@ -9,10 +9,10 @@ from homestakes.services.players import (
 
 
 def test_create_and_get_player(conn):
-    player_id = create_player(conn, "  Hao  ", "  Friday regular  ")
+    player_id = create_player(conn, "  Alex  ", "  Friday regular  ")
 
     player = get_player(conn, player_id)
-    assert player["name"] == "Hao"
+    assert player["name"] == "Alex"
     assert player["notes"] == "Friday regular"
     assert player["created_at"].endswith("Z")
 
@@ -24,10 +24,10 @@ def test_notes_default_to_empty(conn):
 
 
 def test_names_must_be_unique_ignoring_case_and_whitespace(conn):
-    create_player(conn, "Hao")
+    create_player(conn, "Alex")
 
     with pytest.raises(PlayerError, match="already a player"):
-        create_player(conn, "  hao  ")
+        create_player(conn, "  alex  ")
 
 
 def test_blank_names_are_rejected(conn):

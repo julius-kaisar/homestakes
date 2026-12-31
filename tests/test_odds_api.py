@@ -131,8 +131,8 @@ def test_api_includes_pot_odds_when_requested(client):
             "board": ["Qs", "Js", "Ts", "2d", "3c"],
             "trials": 1000,
             "seed": 7,
-            "pot_before_bet_cents": 100,
-            "bet_to_call_cents": 50,
+            "pot_cents": 150,
+            "call_cents": 50,
         },
     )
 
@@ -142,8 +142,8 @@ def test_api_includes_pot_odds_when_requested(client):
     assert body["pot_odds"] == {
         "required_equity": pytest.approx(0.25),
         "worth_calling": True,
-        "pot_before_bet_cents": 100,
-        "bet_to_call_cents": 50,
+        "pot_cents": 150,
+        "call_cents": 50,
     }
 
 
@@ -155,15 +155,15 @@ def test_api_can_recommend_a_fold(client):
             "opponents": 1,
             "trials": 1000,
             "seed": 5,
-            "pot_before_bet_cents": 1,
-            "bet_to_call_cents": 10_000_000,
+            "pot_cents": 1,
+            "call_cents": 10_000_000,
         },
     )
 
     assert response.status_code == 200
     body = response.json()
     assert body["equity"] < 0.45
-    assert body["pot_odds"]["required_equity"] == pytest.approx(10_000_000 / 20_000_001)
+    assert body["pot_odds"]["required_equity"] == pytest.approx(10_000_000 / 10_000_001)
     assert body["pot_odds"]["worth_calling"] is False
 
 
@@ -199,28 +199,28 @@ def test_api_accepts_flop_and_turn_boards(client):
         ({"hole": ["As", "Kd"], "trials": 500}, "between 1,000 and 200,000"),
         ({"hole": ["As", "Kd"], "trials": 200_001}, "between 1,000 and 200,000"),
         (
-            {"hole": ["As", "Kd"], "pot_before_bet_cents": 100},
+            {"hole": ["As", "Kd"], "pot_cents": 150},
             "supplied together",
         ),
         (
-            {"hole": ["As", "Kd"], "bet_to_call_cents": 50},
+            {"hole": ["As", "Kd"], "call_cents": 50},
             "supplied together",
         ),
         (
             {
                 "hole": ["As", "Kd"],
-                "pot_before_bet_cents": 0,
-                "bet_to_call_cents": 50,
+                "pot_cents": 0,
+                "call_cents": 50,
             },
-            "pot before the bet",
+            "pot must be more than zero",
         ),
         (
             {
                 "hole": ["As", "Kd"],
-                "pot_before_bet_cents": 100,
-                "bet_to_call_cents": -5,
+                "pot_cents": 150,
+                "call_cents": -5,
             },
-            "bet to call",
+            "amount to call",
         ),
     ],
 )
@@ -236,6 +236,20 @@ def test_api_missing_hole_returns_400(client):
 
     assert response.status_code == 400
     assert "hole" in response.json()["detail"]
+
+
+def test_api_rejects_unknown_fields(client):
+    response = post_odds(
+        client,
+        {
+            "hole": ["As", "Kd"],
+            "pot_before_bet_cents": 100,
+            "bet_to_call_cents": 50,
+        },
+    )
+
+    assert response.status_code == 400
+    assert "Extra inputs are not permitted" in response.json()["detail"]
 
 
 def test_api_malformed_json_returns_400(client):

@@ -6,7 +6,7 @@ def post_odds_page(client, **overrides):
         "trials": "1000",
         "seed": "",
         "pot": "",
-        "bet": "",
+        "call": "",
     }
     data.update(overrides)
     return client.post("/odds", data=data)
@@ -31,15 +31,15 @@ def test_odds_page_renders_result_server_side(client):
         opponents="1",
         trials="1000",
         seed="3",
-        pot="100",
-        bet="50",
+        pot="150",
+        call="50",
     )
 
     assert response.status_code == 200
     assert "50.0%" in response.text
     assert "25.0%" in response.text
     assert "Call is priced in." in response.text
-    assert "$100.00" in response.text
+    assert "$150.00" in response.text
     assert "$50.00" in response.text
     assert "1,000" in response.text or "1000 trials" in response.text
 
@@ -68,7 +68,7 @@ def test_odds_page_renders_fold_verdict(client):
         trials="1000",
         seed="5",
         pot="0.01",
-        bet="100000",
+        call="100000",
     )
 
     assert response.status_code == 200
@@ -83,18 +83,18 @@ def test_odds_page_bad_card_rerenders_with_400_and_keeps_input(client):
     assert 'value="As Zz"' in response.text
 
 
-def test_odds_page_requires_both_pot_and_bet(client):
+def test_odds_page_requires_both_pot_and_call(client):
     response = post_odds_page(client, hole="As Kd", pot="100")
 
     assert response.status_code == 400
-    assert "both the pot and the bet" in response.text
+    assert "both the pot and the amount to call" in response.text
 
 
 def test_odds_page_rejects_non_positive_pot_before_simulating(client):
-    response = post_odds_page(client, hole="As Kd", trials="1000", pot="-5", bet="1")
+    response = post_odds_page(client, hole="As Kd", trials="1000", pot="-5", call="1")
 
     assert response.status_code == 400
-    assert "pot before the bet must be more than zero" in response.text
+    assert "pot must be more than zero" in response.text
 
 
 def test_odds_page_rejects_impossible_board(client):
@@ -205,7 +205,7 @@ def test_odds_page_renders_made_hand_and_draws_server_side(client):
     assert "Gutshot" not in response.text
 
 
-def test_odds_page_renders_inside_straight_draw_in_plain_language(client):
+def test_odds_page_renders_gutshot_straight_draw_in_plain_language(client):
     response = post_odds_page(
         client,
         hole="Ac Kd",
@@ -216,7 +216,7 @@ def test_odds_page_renders_inside_straight_draw_in_plain_language(client):
 
     assert response.status_code == 200
     assert "Ace high" in response.text
-    assert "Inside straight draw \u2014 needs a 10 (4 outs)" in response.text
+    assert "Gutshot straight draw \u2014 needs a 10 (4 outs)" in response.text
 
 
 def test_odds_page_hand_readout_for_preflop_and_no_draws(client):

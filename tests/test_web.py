@@ -40,16 +40,16 @@ def record(client, game_id, player_id, kind, amount, note=""):
 
 
 def balanced_game(client):
-    hao = create_player(client, "Hao")
+    alex = create_player(client, "Alex")
     mia = create_player(client, "Mia")
     game_id = create_game(client, "Friday")
-    post_ok(client, f"/games/{game_id}/seat", {"player_id": str(hao), "seat": "1"})
+    post_ok(client, f"/games/{game_id}/seat", {"player_id": str(alex), "seat": "1"})
     post_ok(client, f"/games/{game_id}/seat", {"player_id": str(mia), "seat": "2"})
-    record(client, game_id, hao, "buy_in", "50")
+    record(client, game_id, alex, "buy_in", "50")
     record(client, game_id, mia, "buy_in", "50")
-    record(client, game_id, hao, "cash_out", "80")
+    record(client, game_id, alex, "cash_out", "80")
     record(client, game_id, mia, "cash_out", "20")
-    return game_id, hao, mia
+    return game_id, alex, mia
 
 
 def test_dashboard_empty_has_sections_and_nav(client):
@@ -63,8 +63,30 @@ def test_dashboard_empty_has_sections_and_nav(client):
         "/players",
         "/stats",
         "/odds",
+        "/guide",
     ):
         assert text in response.text
+
+
+def test_guide_page_explains_odds_and_hand_rankings(client):
+    response = client.get("/guide")
+
+    assert response.status_code == 200
+    assert "Pot including their bet" in response.text
+    assert "Amount to call" in response.text
+    for hand in (
+        "Royal flush",
+        "Straight flush",
+        "Four of a kind",
+        "Full house",
+        "Flush",
+        "Straight",
+        "Three of a kind",
+        "Two pair",
+        "One pair",
+        "High card",
+    ):
+        assert hand in response.text
 
 
 def test_players_page_and_creation(client):
@@ -72,22 +94,22 @@ def test_players_page_and_creation(client):
     assert response.status_code == 200
     assert "No players yet" in response.text
 
-    player_id = create_player(client, "Hao", "Friday regular")
+    player_id = create_player(client, "Alex", "Friday regular")
 
     detail = client.get(f"/players/{player_id}")
     assert detail.status_code == 200
-    assert "Hao" in detail.text
+    assert "Alex" in detail.text
     assert "Friday regular" in detail.text
     assert "$0.00" in detail.text
 
     listing = client.get("/players")
-    assert "Hao" in listing.text
+    assert "Alex" in listing.text
 
 
 def test_duplicate_player_shows_400_with_message(client):
-    create_player(client, "Hao")
+    create_player(client, "Alex")
 
-    response = client.post("/players", data={"name": "  hao  ", "notes": ""})
+    response = client.post("/players", data={"name": "  alex  ", "notes": ""})
 
     assert response.status_code == 400
     assert "already a player" in response.text
@@ -151,12 +173,12 @@ def test_invalid_game_input_rerenders_with_400(client):
 
 
 def test_seating_and_unseating_through_the_ui(client):
-    player_id = create_player(client, "Hao")
+    player_id = create_player(client, "Alex")
     game_id = create_game(client, "Friday")
 
     post_ok(client, f"/games/{game_id}/seat", {"player_id": str(player_id), "seat": "3"})
     page = client.get(f"/games/{game_id}")
-    assert "Hao" in page.text
+    assert "Alex" in page.text
     assert "awaiting cash-out" in page.text
 
     post_ok(client, f"/games/{game_id}/unseat", {"player_id": str(player_id)})
@@ -174,7 +196,7 @@ def test_seat_requires_a_player(client):
 
 
 def test_unseat_blocked_when_player_has_transactions(client):
-    player_id = create_player(client, "Hao")
+    player_id = create_player(client, "Alex")
     game_id = create_game(client, "Friday")
     post_ok(client, f"/games/{game_id}/seat", {"player_id": str(player_id)})
     record(client, game_id, player_id, "buy_in", "50")
@@ -186,7 +208,7 @@ def test_unseat_blocked_when_player_has_transactions(client):
 
 
 def test_full_ledger_flow_shows_balance_and_settlement(client):
-    game_id, _hao, _mia = balanced_game(client)
+    game_id, _alex, _mia = balanced_game(client)
 
     page = client.get(f"/games/{game_id}")
 
@@ -194,14 +216,14 @@ def test_full_ledger_flow_shows_balance_and_settlement(client):
     assert "The table balances." in page.text
     assert "$100.00" in page.text
     assert "Mia" in page.text
-    assert "Hao" in page.text
-    assert "Mia" in page.text and "Hao" in page.text
+    assert "Alex" in page.text
+    assert "Mia" in page.text and "Alex" in page.text
     assert "$30.00" in page.text
     assert "Settlement" in page.text
 
 
 def test_transaction_delete_updates_the_books(client):
-    game_id, _hao, _mia = balanced_game(client)
+    game_id, _alex, _mia = balanced_game(client)
     page = client.get(f"/games/{game_id}")
 
     # Find one of the transaction delete forms and delete that entry.
@@ -216,7 +238,7 @@ def test_transaction_delete_updates_the_books(client):
 
 
 def test_invalid_transaction_amount_rerenders_with_400(client):
-    player_id = create_player(client, "Hao")
+    player_id = create_player(client, "Alex")
     game_id = create_game(client, "Friday")
     post_ok(client, f"/games/{game_id}/seat", {"player_id": str(player_id)})
 
@@ -236,7 +258,7 @@ def test_invalid_transaction_amount_rerenders_with_400(client):
 
 
 def test_close_unbalanced_game_needs_force_then_reopen(client):
-    player_id = create_player(client, "Hao")
+    player_id = create_player(client, "Alex")
     game_id = create_game(client, "Friday")
     post_ok(client, f"/games/{game_id}/seat", {"player_id": str(player_id)})
     record(client, game_id, player_id, "buy_in", "50")
@@ -282,18 +304,18 @@ def test_void_restore_and_delete_lifecycle(client):
 
 
 def test_stats_and_player_history_after_closed_game(client):
-    game_id, hao, _mia = balanced_game(client)
+    game_id, alex, _mia = balanced_game(client)
     post_ok(client, f"/games/{game_id}/close")
 
     stats_page = client.get("/stats")
     assert stats_page.status_code == 200
-    assert "Hao" in stats_page.text
+    assert "Alex" in stats_page.text
     assert "Mia" in stats_page.text
     assert "$30.00" in stats_page.text
     assert "-$30.00" in stats_page.text
     assert "100.0%" in stats_page.text
 
-    detail = client.get(f"/players/{hao}")
+    detail = client.get(f"/players/{alex}")
     assert "Closed games" in detail.text
     assert "Friday" in detail.text
     assert "$30.00" in detail.text
